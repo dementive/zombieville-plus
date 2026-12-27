@@ -4,6 +4,7 @@ Folders: `mods/ZombievillePlus` the mod and its content packs, `mods/shared/zcor
 textures, `tools` the art and test tools, `tests`, `docs`. `labs` holds throwaway test copies (made on demand).
 Nothing here is loaded by the real game until it is installed: `python tools/release.py install <ue4ss folder>` (and `remove`).
 Install into the player's own game only when the player asked for it.
+GIT: private repo github.com/dementive/zombieville-plus, branch main (since 2026-12-27). Only the coordinator commits and pushes, never a pack's agent. What stays out is in .gitignore.
 
 Library modules
 - done and tested: bus, hooks, zombies, creatures, assets, fx, packs (tests/core/zombies.lua, show.lua), ui and input
