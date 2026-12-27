@@ -1,0 +1,13 @@
+# content packs, loaded from top to bottom. Maps first, the jobs board after them.
+example
+carnival
+frost
+graves
+beach
+area52
+freaks
+bosses
+juice
+market
+jobs
+# not finished yet: armor, people

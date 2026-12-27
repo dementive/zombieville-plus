@@ -1,0 +1,10 @@
+local z
+step(function()
+  z = free_zombie(UEHelpers.GetGameModeBase().BasicZombies)
+  check(z ~= nil, "a pooled zombie is available")
+  local l = player():K2_GetActorLocation()
+  z:Spawn({X=l.X+600, Y=l.Y, Z=l.Z}, player(), 1.0, 1, false)
+end)
+wait_for(function() return z.ZombieState == 2 end, 10, "zombie to stand up")
+step(function() equal(z.ZombieState, 2, "zombie is active") note("hp", z.MaxHealth) end)
+shot("zombie")

@@ -1,0 +1,18 @@
+# Made on demand by the tools
+/labs/
+/reports/
+/shots/
+/backups/
+/art/previews/
+__pycache__/
+*.pyc
+*.blend1
+
+# Taken out of the game itself: not ours to store, and can be read out of an installed game again
+/reference/
+/art/original/
+/art/scans/
+
+# A player's own progress, logs
+progress.lua*
+*.log
