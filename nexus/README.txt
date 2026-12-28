@@ -30,5 +30,8 @@ All keys can be changed in the settings.
 TO SWITCH PARTS OFF
 Settings, page "Packs", from the next start on. Or put a # in front of a line in ZombievillePlus\packs\packs.txt.
 
+THE GAME DOES NOT START?
+If the path to the game contains Cyrillic, Chinese or similar letters, move the game to a folder without them. Accents are fine.
+
 SOMETHING BROKE?
 Send the file Exodus\Binaries\Win64\ue4ss\UE4SS.log along with what you were doing.

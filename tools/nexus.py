@@ -8,7 +8,7 @@
 
 The sources are in nexus/: VERSION, description.bbcode, README.txt (goes into the zip), CHANGELOG.txt (newest version first).
 {version} and {repo} are filled in. A new release: change VERSION, add its lines to CHANGELOG.txt, commit, build, test, upload by hand."""
-import io, re, shutil, subprocess, sys, tarfile, tempfile, zipfile
+import io, os, re, shutil, subprocess, sys, tarfile, tempfile, zipfile
 from pathlib import Path
 import release
 
@@ -105,7 +105,7 @@ def test(odd):
                 to.parent.mkdir(parents=True, exist_ok=True)
                 to.write_bytes(z.read(i))
         if odd:                          # a second mirror of hard links; started from its top folder, like Steam does it
-            L.MIRROR = L.LABS / "odd" / "Prüf (x86) Игра"
+            L.MIRROR = L.LABS / "odd" / os.environ.get("ZMOD_ODD", "Prüf (x86) Acción")
             L.EXE, L.WIN64 = L.MIRROR / "Exodus/Binaries/Win64/Exodus-Win64-Shipping.exe", L.MIRROR
             L.make_mirror()
             there = L.EXE.parent / "ue4ss"

@@ -164,7 +164,9 @@ class Lab:
             shutil.copy2(REAL_SAVED / "Config/Windows/GameUserSettings.ini", ini)
         # Two independent redirects: if the game ignored -UserDir, the suffix alone still
         # keeps test saves out of the player's real "Saved" folder.
-        cmd = [str(EXE), "Exodus", "--ue4ss-path", str(self.ue / "UE4SS.dll"),
+        # A copy whose mod loader lies next to the game (tools/nexus.py test --odd) finds it the normal way, through dwmapi.dll.
+        loader = [] if self.ue.parent == EXE.parent else ["--ue4ss-path", str(self.ue / "UE4SS.dll")]
+        cmd = [str(EXE), "Exodus", *loader,
                f'-UserDir="{fwd(self.user)}/"', f"-saveddirsuffix={self.suffix}",
                "-windowed", f"-ResX={width}", f"-ResY={height}", "-nosplash", "-nosound"]
         cmd += {"hidden": ["-WinX=-32000", "-WinY=-32000"], "window": [], "null": ["-nullrhi"]}[mode]
