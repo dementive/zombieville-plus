@@ -13,6 +13,10 @@ __pycache__/
 /art/original/
 /art/scans/
 
+# Finished zips and page texts (tools/nexus.py), private notes
+/dist/
+/notes/
+
 # A player's own progress, logs
 progress.lua*
 *.log

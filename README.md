@@ -2,6 +2,7 @@
 
 A big content mod for **Zombieville USA 3D** (Unreal Engine 5.3): new maps, zombies, bosses, jobs, gadgets, weather and a better camera.
 It is written in Lua for [UE4SS](https://github.com/UE4SS-RE/RE-UE4SS). All models, textures and creatures are made by the Python and Blender tools in this repo.
+Code and art were made with Claude (Anthropic).
 
 ![The Wheel](docs/pictures/1_the_wheel.png)
 
@@ -32,8 +33,9 @@ It is written in Lua for [UE4SS](https://github.com/UE4SS-RE/RE-UE4SS). All mode
 
 ## Installing
 
-You need the game, UE4SS (4.0 dev build) in `Exodus/Binaries/Win64/ue4ss`, and Python 3.
+**To play:** see [nexus/README.txt](nexus/README.txt).
 
+**From this repo:** you need the game, UE4SS (4.0.0, experimental build) in `Exodus/Binaries/Win64/ue4ss`, and Python 3.
 Put this folder inside the game folder as `ZombievilleMods`, close the game, then:
 
 ```
@@ -53,7 +55,8 @@ In the game: F10 opens the settings (also from the pause menu), Q and R turn the
 | `art` | sources of the models and textures (`*_src`, `recipes`) and what the tools made of them |
 | `tools` | art kits, test runner, speed test, installer |
 | `tests` | `core` for the library, `packs` for the content, `demos` for scenes to look at |
-| `docs` | start with `GUIDE.md`; then `ART.md`, `MAPS.md`, `GAME.md` (how the game works inside), `STATUS.md`, and `agents/` with a report per pack |
+| `docs` | start with `GUIDE.md`; then `ART.md`, `MAPS.md`, `GAME.md` (how the game works inside), `STATUS.md`, and `packs/` with a page per pack |
+| `nexus` | version, page text (BBCode), changelog and readme for the download |
 
 ## Working on it
 
@@ -68,6 +71,15 @@ sh tools/bl.sh modelkit art/model_src/<file>.py                                 
 Tests run in throwaway copies with their own save folder; the real game and its saves are only read.
 Places can be changed with the variables `ZMOD_GAME`, `ZMOD_MIRROR`, `ZMOD_LABS` and `ZMOD_LUA_DLL`.
 
+## Making a release
+
+```
+python tools/nexus.py build     the zip, the page text and the pictures, in dist/<version>/
+python tools/nexus.py test      unpack that zip into a test copy of the game and play it
+```
+
+The top of `tools/nexus.py` explains the steps. Only committed files go into the zip.
+
 ## Not in this repo
 
 - The game and UE4SS.
@@ -76,4 +88,4 @@ Places can be changed with the variables `ZMOD_GAME`, `ZMOD_MIRROR`, `ZMOD_LABS`
   The scans come from `tests/packs/people_scan.lua` and `armor_scan.lua`.
 - Test copies, reports, films and old backups.
 
-A few zombie skins are painted over the game's own textures. Keep the repo private for that reason.
+Some zombie skins are painted over the game's own textures. Zombieville USA 3D belongs to Mika Mobile; this is a fan project and not connected to them.

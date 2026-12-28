@@ -163,7 +163,7 @@ G.def = zcore.maps.define(G.id, {
           sun = {color = {.75, .78, 1}, strength = 2.6, pitch = -48, yaw = 35}, sky = {color = {.82, .76, 1}, strength = 14}, fog = {density = .03, color = {.045, .035, .10}}},
 })
 assert(loadfile(pack.path .. "/ground.lua"))()(zcore, G.def)                        -- the ground is worked out fast
--- STILL TO COME, after the shape is approved: what the eyes and the crack do, small things, lamps (docs/agents/graves.md)
+-- STILL TO COME, after the shape is approved: what the eyes and the crack do, small things, lamps (docs/packs/graves.md)
 
 for _, file in ipairs({"shared", "natives", "features", "skull"}) do
   local f, why = loadfile(pack.path .. "/" .. file .. ".lua")

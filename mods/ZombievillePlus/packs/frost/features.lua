@@ -130,7 +130,7 @@ local function look_around(dt)
   for _ = 1, n do turn = turn % #all + 1 look_at(all[turn], mine) end
 end
 local function crowd(x, y, r) local n = 0 for _, e in pairs(Z) do if not e.dead and (e.x - x) ^ 2 + (e.y - y) ^ 2 < r * r then n = n + 1 end end return n end
--- zombies.kill needs a table: a bare zombie does nothing there (docs/agents/frost.md). True only once per zombie.
+-- zombies.kill needs a table: a bare zombie does nothing there (docs/packs/frost.md). True only once per zombie.
 local function kill(e, style, push)
   if e.dead or not host() or not e.z:IsValid() or e.z.ZombieState ~= 2 then return false end
   e.dead = bus.now

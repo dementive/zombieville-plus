@@ -213,7 +213,7 @@ class Lab:
         tmp.write_text(f"--id:{cid}\n{code}\n", encoding="utf-8")
         t0 = time.time()
         # On Windows os.rename fails if the target exists, so exactly one waiting caller
-        # wins the slot. (os.replace would silently overwrite another agent's command.)
+        # wins the slot. (os.replace would silently overwrite another test's command.)
         while True:
             try:
                 os.rename(tmp, cmd)

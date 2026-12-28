@@ -39,7 +39,7 @@ Fights take 29 to 52 s for a test player who never misses, so roughly 45 to 70 s
 jogs in circles without looking loses up to 330, so may well die (this one was measured before the last balance changes).
 Also run once with juice, freaks, market, armor and jobs loaded and ordinary zombies around: no errors. `tests/core/zombies.lua` 39 of 39 and `show.lua` 10 of 10.
 
-## Checked for clipping in motion (after the look by the coordinator)
+## Checked for clipping in motion 
 Every moving part of all seven against every other one, in 130 to 210 poses each. Changed: the clown's steering wheel, hands and shoes stand in front of the belly now
 (they were 20 to 30 units inside), the undertaker's spade and arms go round coat, face and thighs, his coat is flat under the coffin, the mayor's scissors stay clear
 of belly and sash (the rings no longer spread with the blades), his balloons do not overlap, the ice cream truck's doors open all the way so that the claws have room,
@@ -66,7 +66,7 @@ Co-op (the code only runs on the host, more players give it more health; never s
   could not be seen on the sunny boardwalk of the beach.
 - **creaturekit.py**: `--still` (quick pictures). **fitkit.py**: `o["hidden"]`; `clear()`: how far a thing in a hand has to move so that it does not cut into a body (see `Big.free` in art/creature_src/bosses.py).
 
-- **zombies.spawn** is slower now (coordinator): bosses use `hurry = 1` and walk at 285 to 315 as planned, helpers jog with .4 (option `hurry` of `f.helpers`), the mayor's fast voters with .27.
+- **zombies.spawn** is slower now: bosses use `hurry = 1` and walk at 285 to 315 as planned, helpers jog with .4 (option `hurry` of `f.helpers`), the mayor's fast voters with .27.
 
 ## For the guide
 - `dofile` in a test runs in the wrong environment: use `loadfile(path, "t", _ENV)()`.

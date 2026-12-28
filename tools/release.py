@@ -4,7 +4,7 @@
   python tools/release.py remove  <game's ue4ss folder>     take it out (the progress file is kept next to the mod loader)
   python tools/release.py real                              prints the folder of the real game
 
-The player's own game is only changed when the PLAYER asked for it. Labs never need this: tools/ztest.py loads from the workspace.
+Tests never need this: tools/ztest.py loads from this folder.
 What the player earned (progress.lua) survives every install."""
 import re, shutil, sys
 from pathlib import Path
@@ -34,10 +34,9 @@ def remove(ue, quiet=False):
         print("removed", mod)
 
 
-def install(ue):
-    remove(ue, True)
-    mod, lib, keep = ue / "Mods" / NAME, ue / "Mods/shared", ue / f"{NAME}_progress.lua"
-    packs = ZMOD / "mods" / NAME / "packs"
+def copy_mod(ue, src=ZMOD):
+    """Copy the packs named in packs.txt and the library from the folder src into <ue>/Mods. tools/nexus.py builds the download with this too."""
+    mod, lib, packs = ue / "Mods" / NAME, ue / "Mods/shared", src / "mods" / NAME / "packs"
     listed = {l.split("#")[0].strip() for l in (packs / "packs.txt").read_text(encoding="utf-8").splitlines()}
     junk = shutil.ignore_patterns("progress.lua*", "*.blend*", "__pycache__")
     def skip(folder, names):             # packs that are not on the list are not finished: they stay here
@@ -45,13 +44,19 @@ def install(ue):
         if Path(folder) == packs:
             out |= {n for n in names if (packs / n).is_dir() and n not in listed}
         return out
-    shutil.copytree(ZMOD / "mods" / NAME, mod, ignore=skip)
+    shutil.copytree(src / "mods" / NAME, mod, ignore=skip)
     lib.mkdir(exist_ok=True)
-    shutil.copytree(ZMOD / "mods/shared/zcore", lib / "zcore")
-    shutil.copy2(ZMOD / "mods/shared/zcore.lua", lib / "zcore.lua")
+    shutil.copytree(src / "mods/shared/zcore", lib / "zcore")
+    shutil.copy2(src / "mods/shared/zcore.lua", lib / "zcore.lua")
+    (mod / "enabled.txt").write_text("")  # the mod loader starts every mod that has this file
+    return mod
+
+
+def install(ue):
+    remove(ue, True)
+    mod, keep = copy_mod(ue), ue / f"{NAME}_progress.lua"
     if keep.exists():
         shutil.copy2(keep, mod / "progress.lua")
-    (mod / "enabled.txt").write_text("")  # the mod loader starts every mod that has this file
     ini = ue / "UE4SS-settings.ini"      # no developer windows while playing
     t = ini.read_text(encoding="utf-8")
     for k in ("ConsoleEnabled", "GuiConsoleEnabled", "GuiConsoleVisible"):

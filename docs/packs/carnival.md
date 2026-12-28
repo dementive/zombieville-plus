@@ -1,6 +1,6 @@
 # The Carnevil (pack `carnival`, map `carnevil`)
 
-STATUS: the Wheel is finished: moving parts, groups in every slice, light. The shape is the one the player approved.
+STATUS: the Wheel is finished: moving parts, groups in every slice, light.
 
 ## The Wheel
 Idea: everything turns around a giant merry-go-round. You run in circles because the place is one.

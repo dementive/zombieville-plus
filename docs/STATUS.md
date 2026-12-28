@@ -1,44 +1,21 @@
-# Zombieville Plus: where things stand (2026-12-27)
+# Zombieville Plus: where things stand
 
-Folders: `mods/ZombievillePlus` the mod and its content packs, `mods/shared/zcore*` the shared library, `art` models and
-textures, `tools` the art and test tools, `tests`, `docs`. `labs` holds throwaway test copies (made on demand).
-Nothing here is loaded by the real game until it is installed: `python tools/release.py install <ue4ss folder>` (and `remove`).
-Install into the player's own game only when the player asked for it.
-GIT: private repo github.com/dementive/zombieville-plus, branch main (since 2026-12-27). Only the coordinator commits and pushes, never a pack's agent. What stays out is in .gitignore.
+- Every pack has its own page in `docs/packs/`, with what is tested and what is not. `packs/packs.txt` says which packs are loaded.
+- `tests/core/soak_all.lua` plays one mission on each of the six maps with everything switched on: no errors. Memory for scripts stays around 80 to 120 MB.
+- Frame rate (`tools/perf.py`, RTX 5060 Laptop, 2560x1440, 32 to 38 zombies, without the pack people): 115 to 120 fps, slowest 1 % 59 to 67. The game
+  without the mod: 127. Our scripts take 1.6 to 2.2 ms of a frame.
+- In progress: armor (five sets and a vendor in town).
 
-Library modules
-- done and tested: bus, hooks, zombies, creatures, assets, fx, packs (tests/core/zombies.lua, show.lua), ui and input
-  (tests/core/ui.lua), camera (tests/core/camera.lua), maps (tests/core/maps.lua), stands (tests/core/stands.lua)
-- save: writes, and is read back after a restart (map choice; seen in the installed mod)
-- written by the swarm: layout (shapes on the ground), missions (jobs), gear (gadgets), settings, coop
-
-Maps (mods/shared/zcore/maps.lua explains how to write one)
-- Works: drawing a map with letters, own buildings (art/map_src/*.py -> tools/modelkit.py), turning rides, lamps, crates, landing
-  spots, own light and ground, the MAPS board in town, dying and coming home, going back to the old map.
-- First real map: packs/carnival ("The Carnevil").
-- Checked 2026-12-27: installed by itself without test tools, played with key presses; 48 rounds in 14 test games (without graphics) without a crash;
-  141 fps at 2560x1440 on the player's settings (old map: 127), see tools/perf.py.
-- To do: ground detail between buildings, fences do not carry the game's "Fence" tag, co-op and gamepad never tried.
-
-## The swarm (2026-12-27): who is where
-Every pack has its own report in docs/agents/<pack>.md and pictures in reports/show/<pack>/. What is switched on stands in packs.txt.
-- FINISHED by its agent, pictures seen by the coordinator: juice (weather, hits, streaks), jobs (75 jobs, 17 challenges, board in town), market (Black Market:
-  13 gadgets, 12 trinkets, 2 pets, 5 trophies). All together: tests/core/soak.lua.
-- FINISHED too: options (settings, gamepad), freaks (8 zombie types), bosses (7), and three maps: carnival (the Wheel), graves (the Skull), beach (Dead Beach).
-  The player has seen the pictures of all three (reports/show/maps_finished).
-- FINISHED as well: frost (Thin Ice) and area52 (the Crash). All five maps are done and shown to the player.
-- TOGETHER (27 Dec, 15:30): tests/core/soak_all.lua plays a mission on all six maps with 11 packs: 22/22, no errors, script memory 62 MB (was 670: assets.lua lets go
-  of a model's points once the engine has them; never read m.v of a model in a loop). packs.txt holds these 11 packs. INSTALLED in the player's game 27 Dec 16:46 (backup of the version before: backups/installed_before_*; save: %LOCALAPPDATA%/Exodus/SaveGames_backup_*).
-- FRAME RATE after the speed round (perf.py, 2560x1440, 32 to 38 zombies, everything on): 115 to 120 fps, slowest 1 % 59 to 67; without the mod 127. Our scripts 1.6 to 2.2 ms a frame.
-- STILL AT WORK: armor (ranks 1 to 3 have to show from the front; vendor is done). `people` and the crash fix of 19:00 are installed (27 Dec 19:27).
-- NEW WISH of the player (27 Dec): every zombie, the game's own and ours, looks like its own person (outfit, skin tone, hat, face, build). Pack `people`; the
-  first crowd picture goes to the player before all bodies are done.
-- After that: packs.txt, all core tests, soak with everything, frame rate on a quiet machine (juice alone is calculated at about 112 fps in a big fight), install.
+Not tested
+- Co-op with real people. Two copies on one PC worked; see docs/packs/options.md for what each player sees.
+- A real gamepad (a pretend one works in the tests), long play, balance.
+- Other versions of the game and of UE4SS than the ones used here (UE4SS 4.0.0, commit 30afe5ff).
 
 Known flaws
-- Skinned zombies: one corpse chunk (a hand) keeps the original green skin (only the lava king, who does not appear by himself).
-- crown_* and horns_* were rebuilt and pass the fit check; not looked at in the game yet.
-- Test copies sometimes crash while booting or on the first mission start (all without graphics). Cause unknown; ztest retries once.
+- In co-op both computers roll the dice for special zombies by themselves, so players can see different ones.
+- Building the map Thin Ice stops the picture for 0.5 to 1.1 seconds while the screen is black.
+- Some corpses lie 13 to 27 units deep in the ground. One hand of a skinned corpse can keep the original green skin.
+- Test copies without graphics sometimes crash while booting; ztest starts them again.
 
 Facts worth knowing
 - Zombie health comes from MaxHealthCurve (and BossHealthMod for bosses). MaxHealth and ScalingMaxHealth do nothing.

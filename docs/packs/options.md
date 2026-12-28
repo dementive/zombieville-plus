@@ -40,7 +40,7 @@ locked with a reason, level squares, switches, sliders, second button, scrolling
 
 ## The start-up crash
 Short answer: it is not our mod, it was only ever seen in test games without graphics, and the player always has graphics.
-- Counted at 13:25 over the test reports of December 26 and 27, all twelve of us: 481 runs without graphics, 33 of them crashed with this exact fingerprint (reading
+- Counted at 13:25 over the test reports of December 26 and 27: 481 runs without graphics, 33 of them crashed with this exact fingerprint (reading
   address 0x00007f0000000005, at +b1a9a9, while the game cleans up its memory). 501 runs with graphics: none with it.
 - Without our library (only UE4SS and the test bridge) it came in 2 of 9 starts. So our library is not needed for it.
 - Whether UE4SS is needed is NOT settled. With UE4SS switched off the test cannot press "play", so the town had to be the first level there. That way
@@ -61,7 +61,7 @@ Tried with two test copies on this computer, connected over 127.0.0.1, without g
 - Seen only by the player whose computer made it (from the code, not tried): hats, armor, special zombie bodies, rides, particles, jobs, gadgets, pets.
 - Both computers roll the dice for special zombies by themselves: the host fights a clown where the guest sees a plain zombie, and the other way round (seen:
   5 special ones on one side, 1 on the other). A cure would be to roll with a number made from the zombie's name and place in `zombies.choose` (also go
-  through the types in sorted order). Not done, the file is not mine.
+  through the types in sorted order). Not done yet.
 - Money and purchases belong to each player's own game (from the code).
 - When we are the guest, `mission`, `mission_end` and `difficulty` are never sent, so packs that wait for them stay quiet, and our menus do not stop time.
 
@@ -78,7 +78,7 @@ Last run of each file in tests/core on December 27. "hidden" = with graphics, "n
 | settings, stands (hidden) | 23/23, 12/12 |
 | ui (hidden, mission) | 16/16 |
 | keys, guest (null) | 19/19, 9/9 |
-| opening_flight (hidden, the coordinator's) | 11/11 |
+| opening_flight (hidden) | 11/11 |
 | parts (null) | 10/10 |
 | tests/packs/options.lua (hidden) | 2/2, the films |
 - All eleven packs loaded together: no two controls want the same key, no errors.
@@ -116,4 +116,4 @@ Last run of each file in tests/core on December 27. "hidden" = with graphics, "n
 - Timers of `bus.every` and `bus.after` end when a level loads.
 - Null mode has no keyboard and no mouse; the gamepad works there.
 - Co-op rule for packs: change the world only when `bus.host()`; never stop time unless `bus.alone()`.
-- `tests/harness.lua` (not mine): I added one line, `mouse = T.mouse` in T.poll, for the pretend mouse. `tests/parts_sheet.lua` fails luacheck (Python's `//`), not mine.
+- `tests/harness.lua`: added one line, `mouse = T.mouse` in T.poll, for the pretend mouse.

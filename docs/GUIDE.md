@@ -4,61 +4,47 @@ Zombieville Plus is a big, fun mod for Zombieville USA 3D (Unreal 5.3, scripted 
 the parts of docs/GAME.md, docs/ART.md and docs/MAPS.md that your job needs. The library explains itself: the comment at the top of
 each file in `mods/shared/zcore/` is its manual. `mods/ZombievillePlus/packs/example` and `packs/carnival` are finished examples.
 
-## The player's rules (hard; every one of them was a correction)
+## Design rules
 1. NOTHING WORN MAY CLIP INTO A BODY, AND NOTHING MAY FLOAT. Hats, armor, clothes, straps, held things: they touch, they never cut in.
    The kits check this and refuse to export. Do not get around the check; fix the fit. Then look at it from the side and from behind.
-2. MATCH THE GAME'S ART STYLE, closely: chunky shapes, painted-looking soft shading, muted colours, big readable silhouettes. Your
-   thing must look as if the original artists made it. Put it next to the game's own things in one picture and compare.
+2. MATCH THE GAME'S ART STYLE, closely: chunky shapes, painted-looking soft shading, muted colours, big readable silhouettes. Put your
+   thing next to the game's own things in one picture and compare.
 3. New enemies are ORIGINAL creatures with their own animation, not repainted zombies. As smooth as the game's own.
 4. SIZE: ordinary enemies are about as big as the zombies around them (1.4 units tall, the brute 1.9). Only bosses are big.
 5. MAPS HAVE A BOLD SHAPE OF THEIR OWN: neither scattered props nor a street grid like the original. docs/MAPS.md, "Level design".
 6. No gold on yellow, and generally no colour on nearly the same colour. Parts must read at a glance from the game's high camera.
 7. NEW SYSTEMS WORK LIKE THE GAME'S OWN. Things are bought at a stand or shop in town, in a shop-like menu, with the game's money.
    No looting systems, no extra permanent displays on the screen during a mission.
-8. Never leave a test game running. Close it as soon as you have what you need.
-9. The goal is fun, humour and replay value. When in doubt, the funnier and more surprising idea wins.
+8. The goal is fun, humour and replay value. When in doubt, the funnier and more surprising idea wins.
 
 ## Where things go
-- `mods/ZombievillePlus/packs/<your pack>/pack.lua` + `art/`: your content. Everything it loads at runtime must be inside the mod
-  (the kits write to `art/creatures`, `art/models`, `art/map`: copy the finished .lua .png .zan files into your pack's `art/`).
-- `art/creature_src/<your pack>.py`, `art/model_src/<your pack>.py`, `art/map_src/<your pack>.py`: Blender sources.
-- `tests/packs/<your pack>.lua`: the test that proves it works and films it. Put `-- Run with --mode hidden --start mission` etc. on top.
-- `docs/agents/<your pack>.md`: your report (see the end).
-- Scratch files: the scratchpad folder named in your job. Never in the project, never in C:\\ or the game's own folders.
-- START EVERY NAME YOU CREATE IN A SHARED FOLDER WITH YOUR PACK'S PREFIX (files, creature ids, zombie types, jobs, save keys). Ten others
-  write into the same folders at the same time.
-- Do not touch: other packs, `packs/packs.txt`, `mods/shared/zcore.lua`, docs/*.md, the real game under `../Exodus`, the mirror `../../ZombievilleModLab`.
-- `mods/shared/zcore/*` and `tools/*` belong to whoever's job says so. Found a bug there, or something missing? Work around it inside your
-  pack and put it in your report. Only if it truly blocks you: read the file again right before changing it, make the smallest possible
-  fix with one exact replacement, keep everything that worked working, run the matching `tests/core/*.lua`, and say so in your report.
+- `mods/ZombievillePlus/packs/<pack>/pack.lua` + `art/`: the content. Everything it loads while playing must be inside the mod
+  (the kits write to `art/creatures`, `art/models`, `art/map`: copy the finished .lua .png .zan files into the pack's `art/`).
+- `art/creature_src/<pack>.py`, `art/model_src/<pack>.py`, `art/map_src/<pack>.py`: Blender sources.
+- `tests/packs/<pack>.lua`: the test that proves it works and films it. The command to run it stands at its top.
+- `docs/packs/<pack>.md`: what there is, how to see it, what is tested and what is not, known flaws.
+- Start every name with the pack's name (files, creature ids, zombie types, jobs, save keys), so that packs cannot get in each other's way.
 - New library modules `zcore/<name>.lua` start themselves when first required (`bus.on(...)` at the bottom of the file) and clean up on
   `bus.on("stop", ...)`.
-- No downloads, no internet, no new programs. Nothing that is not made here or already in the game.
 
 ## Working in the shell
-Bash (Git Bash). ALWAYS start with `cd` into this folder (`<game>/ZombievilleMods`) and quote paths: there are spaces in them.
-`python tools/luacheck.py mods` checks all Lua files; it also refuses `//` and bit operators in pack code (use math.floor).
-Blender kits: `sh tools/bl.sh <kit> <source.py> [name ...] --preview art/previews/<pack>`, then LOOK at the preview with the Read tool.
-Commands that take longer than two minutes: run them in the background, or split them.
+Git Bash. Start in this folder (`<game>/ZombievilleMods`) and quote paths: there are spaces in them.
+`python tools/luacheck.py mods` checks all Lua files; it also refuses `//` and bit operators (use math.floor).
+Blender kits: `sh tools/bl.sh <kit> <source.py> [name ...] --preview art/previews/<pack>`, then look at the preview.
 
 ## Testing in the real game
-`tools/ztest.py` starts a fresh copy of the game, runs your test, writes a report and closes the game. Its docstring is the manual.
+`tools/ztest.py` starts a fresh copy of the game, runs a test, writes a report and closes the game. Its docstring is the manual.
     python tools/ztest.py run tests/packs/foo.lua --mode null --start mission --timeout 90        logic; cheap, no pictures
     python tools/ztest.py run tests/packs/foo.lua --mode hidden --start mission --timeout 90      pictures and films
-A run takes 40 to 100 seconds. Only five games with graphics and six without fit into this computer FOR EVERYBODY TOGETHER; the tool queues
-you when it is full. So: check everything you can in Blender previews and in null mode first, put many checks and pictures into one run,
-and do not run the same test twice without having changed something. Give the shell command a timeout of up to 590000 ms, because of the queue.
-In a test (see tests/harness.lua, zc.lua, studio.lua, kit.lua and the examples in tests/core/):
-    step(function() zc_load({"foo"}) end)      loads the library and your pack straight from the project folder, no install needed
+A run takes 40 to 100 seconds. In a test (see tests/harness.lua, zc.lua, studio.lua, kit.lua and the examples in tests/core/):
+    step(function() zc_load({"foo"}) end)      loads the library and the pack straight from this folder, no install needed
     zc_quiet(true)                             no natural zombies;  zc_guns(false) empties the guns (the test gun shoots by itself!)
     zcore.zombies.spawn("foo_ghost", zc_ahead(600, 100), {level = 3})
     look(where, {dist=, yaw=, pitch=, fov=})   free camera; hud(false) for clean pictures; look_normal() back to the game's view
-    shot("name")   clip("name", 6)             the clip gives a sheet of 12 frames for you, and an .mp4 for the player
+    shot("name")   clip("name", 6)             a sheet of 12 frames and an .mp4
     check(...)  equal(...)  note(...)          and check at the end that zcore.bus.errors is empty
-Pictures land in `reports/<run>/`. LOOK AT THEM with the Read tool, critically, as the player would: does it fit in, is it readable from the
-normal camera, does anything clip, float, slide or pop? Judge size and look in the game's NORMAL camera, not only in close-ups. Then improve it.
-If a run says "never picked up" or the game crashed while starting (before your test began), that is a known fault of test copies: run it again.
-A crash during your test is yours: see the crash line in the report.
+Pictures land in `reports/<run>/`. Judge size and look in the game's normal camera, not only in close-ups.
+If a run says "never picked up" or the game crashed while starting (before the test began), that is a known fault of copies without graphics: run it again.
 
 ## Lua rules that prevent crashes
 - NEVER call :GetFName(), :GetClass(), :GetFullName() or anything else on an object that may be empty: the whole game crashes, even inside
@@ -69,21 +55,10 @@ A crash during your test is yours: see the crash line in the report.
 - Use bus.on / bus.every / bus.after and hooks.on, never RegisterHook, LoopAsync or ExecuteWithDelay in pack code.
 - One of our errors must never break the game: library callbacks are guarded, your own hooks are too if you use hooks.on.
 - Co-op: only change the world when `UEHelpers.GetGameModeBase():IsValid()` (= this machine is the host). Never assume there is one player.
-- Text for the player: short, funny, simple American English, no em dashes.
+- Text in the game: short, funny, simple American English.
 
-## Finished means
-1. The test in tests/packs passes, with `zcore.bus.errors` empty, and luacheck is clean.
-2. You have looked at it in the game from the normal camera and up close, and you would show it off.
-3. At least one good clip and a few good pictures exist; copy the best ones to `reports/show/<your pack>/` with clear names.
-4. No game of yours is open (`python tools/ztest.py slots`).
-5. `docs/agents/<your pack>.md` says: what there is and how to see it, what you tested and what you did NOT test, known flaws, problems you
-   found in the library or this guide (with your suggested fix), and the paths of your best pictures and clips. Be honest: "not tested" is fine,
-   a wrong "works" is not.
-Your final message is a short version of that report (under 300 words). It goes to the coordinator, who checks it against your files.
-
-## Changes in the library while you work (newest first)
-- 2026-12-27 19:00 FIGURES NOBODY CONTROLS. In the first ~40 s of a mission two spare BP_PlayerCharacter_C stand at 0,0,0. Hurting one crashes the game (this could happen in
-  the version installed at 16:46). `danger.players()`, `nearest`, `strike` and `hurt` now leave them out. If you look for players yourself, use `danger.players()`, never
+## Things that changed in the library, and what they mean for a pack (newest first)
+- 2026-12-27 19:00 FIGURES NOBODY CONTROLS. In the first ~40 s of a mission two spare BP_PlayerCharacter_C stand at 0,0,0. Hurting one crashes the game. `danger.players()`, `nearest`, `strike` and `hurt` now leave them out. If you look for players yourself, use `danger.players()`, never
   FindAllOf, or check `p.Controller:IsValid()`. Test: tests/core/nobody.lua.
 - 2026-12-27 17:12 THINGS HANGING ON A CREATURE: set `rec.creature.undress = function(h) ... end` and the library calls it once, right before it hides the body (blown up, shattered)
   or puts it away for the next zombie. Detach your things there. `on_gone` is too late when the creature code sees the empty zombie first. Used by the pack people, so call an older function you find there.

@@ -104,7 +104,6 @@ No FindAllOf runs per frame. All pieces come from pools (about 430 made after a 
 - ui.toast: the box is too narrow for long lines ("They came to eat. They stayed to dance."). Suggest measuring with the real font or wrapping.
 - GUIDE: say that Blueprint functions only call the first callback of hooks.on, and that `note` in tests takes a name AND a value.
 - GUIDE: in null mode `clip` returns at once, so times in a test change; carnival and juice both wrote the same small helper. Suggest: ztest waits `seconds` in null mode.
-- `tests/parts_sheet.lua` has Python's `//` in it and fails luacheck (not mine).
 
 ## Pictures and films (reports/show/juice)
 - `moods_all_on_one_page.png` (first one: without the mod), `moods_1_storm.png` ... `moods_8_blood.png`, `moods_film.mp4`

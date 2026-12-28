@@ -7,8 +7,8 @@ Files: `packs/freaks/pack.lua` and `art/`, sources `art/creature_src/freaks.py` 
 tests `tests/packs/freaks.lua` and `tests/packs/freaks_crowd.lua`.
 
 **Shared files I changed in the second round** (all three small, `tests/core/zombies.lua` 39 of 39 afterwards):
-- `mods/shared/zcore/money.lua`: spending shows "- $28" instead of "+ $-28" (asked for).
-- `mods/shared/zcore/creatures.lua`: `no_frost_sheet` in the freeze death, the cure for the pale strip (asked for).
+- `mods/shared/zcore/money.lua`: spending shows "- $28" instead of "+ $-28".
+- `mods/shared/zcore/creatures.lua`: `no_frost_sheet` in the freeze death, the cure for the pale strip.
 - `mods/shared/zcore/zombies.lua`: types with `money` above 1 got `MoneyDropChance = 1`, but the game counts in percent (its own zombies: 60). So all types that should pay
   MORE almost never dropped anything. Now 100. **Not asked for, and it changes the income from every pack's better-paying types and bosses**: please look at the balance.
 

@@ -26,7 +26,7 @@ D.outfits = {
     gambler = {head = {"ticket"}, face = {"shades"}}, angler = {head = {"feather"}, body = {"schoolbag"}}, tropic = {head = {"daisy"}, face = {"shades"}},
   },
 }
--- everything a body can wear. What is missing here showed hair through it, or skin in some pose (docs/agents/people.md)
+-- everything a body can wear. What is missing here showed hair through it, or skin in some pose (docs/packs/people.md)
 local HATS = {"cowboy", "showercap", "sunhat", "cap", "capback", "beanie", "hardhat", "chefhat", "mohawk", "bun", "curlers", "afro", "headphones", "propeller", "visor", "sweatband", "nursecap", "mailcap", "bandana", "pigtails"}
 D.things = {
   Basic = {head = HATS, face = {"glasses", "roundspecs", "shades", "moustache", "clownnose", "eyepatch"}, body = {"backpack", "schoolbag", "fanny", "camera"}},
