@@ -71,7 +71,7 @@ step(function() player():SetSkinEnum(slots) A.wear(3) end) wait(.4)
 step(function() A.wear(5) local p = player() for i, w in ipairs({23, 20, 32}) do p:SR_SpawnWeaponBP(w, i - 1, 1, 50, 50, 0) end end) wait(.6)
 for i = 1, 3 do
   step(function() player():SR_ReadyWeapon(i - 1) end) wait(.7)
-  step(function() local w = player().EquippedWeapons[i] note("tank with " .. w.DisplayName:ToString(), tostring(A.tank)) check(not A.tank or shown() < parts(), "the back pack makes room for the tank") end)
+  step(function() local w = player().EquippedWeapons[i] note("tank with " .. w.DisplayName:ToString(), tostring(A.tank)) check(not A.tank or shown() == 0, "the whole rig makes room for the tank") end)
 end
 step(function() player():SR_SpawnWeaponBP(1, 0, 1, 50, 50, 0) player():SR_SpawnWeaponBP(1, 1, 1, 50, 50, 0) player():SR_SpawnWeaponBP(1, 2, 1, 50, 50, 0) end) wait(.4)
 step(function() player():SR_ReadyWeapon(0) end) wait(.8)
@@ -94,7 +94,7 @@ step(function() check(shown() >= 3, "the dead body still wears it", shown()) end
 step(function()                                            -- the head falls back: the big thing on the back jumps off and lands behind the body
   check(A.fall and A.fall.over, "the back piece has landed")
   local p, k = player(), 0
-  for _, e in ipairs(A.live) do if e.pack and e.c:IsValid() then k = k + 1 check(not e.c.AttachParent:IsValid(), "it came off") local d = e.c:GetForwardVector() note("back piece lies", string.format("%.2f %.2f %.2f", d.X, d.Y, d.Z)) end end
+  for _, e in ipairs(A.live) do if e.c:IsValid() then k = k + 1 check(not e.c.AttachParent:IsValid(), "it came off") local d = e.c:GetForwardVector() note("back piece lies", string.format("%.2f %.2f %.2f", d.X, d.Y, d.Z)) end end
   check(k > 0, "there is one", k)
 end)
 wait_for(function() return in_town() and not player().IsDead and UEHelpers.GetGameModeBase().CurrentGamePhase == 0 end, 90, "back in town") wait(2)

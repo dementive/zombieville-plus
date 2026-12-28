@@ -8,6 +8,7 @@
 --   armor.hide(true)     worn but not shown: it protects all the same. Remembered. armor.hidden = is it?
 --   armor.dress(actor, 1, {mesh = skeletal mesh component, skin = 16})      a set on somebody else, for example a shopkeeper
 --   armor.dress(actor, 4, {at = {X=,Y=,Z=}, yaw = 0})                       a set on a dress form: at = the middle of its chest. Both return the list of parts
+--   armor.undress(parts)  takes such a set away again
 --   armor.block(3)       share of damage that rank 3 stops       armor.soften(d)  damage d after the armor
 -- It follows character changes, missions and dying by itself. Bites, spit and explosions of zombies hurt less while it is worn;
 -- packs that take health away directly should use armor.soften(damage). Only this player's own armor is shown.
@@ -78,8 +79,10 @@ local function rest(mesh, bone)                            -- where a bone is in
   end
   return t
 end
+-- takes a list of parts away. IsValid alone is not enough: the address of a dead part may belong to something else by now, but not under the same name.
+function A.undress(parts) for _, e in ipairs(parts) do if e.c:IsValid() and e.c:GetFName():ToString() == e.id then e.c:K2_DestroyComponent(e.c) end end end
 local function drop()
-  for _, e in ipairs(A.live) do if e.c:IsValid() then e.c:K2_DestroyComponent(e.c) end end
+  A.undress(A.live)
   A.live, A.on = {}, nil
 end
 local function body_of(mesh) local b = mesh.SkinnedAsset return b and b:IsValid() and b:GetAddress() or 0 end
@@ -106,7 +109,7 @@ local function parts_of(owner, n, skin, place)
     end
     local c = assets.build(owner, m, mat)
     place(c, m)
-    out[#out+1] = {c = c, bone = m.bone, pack = m.pack, seen = true, model = m}
+    out[#out+1] = {c = c, id = c:GetFName():ToString(), bone = m.bone, pack = m.pack, seen = true, model = m}
   end
   return out, paint
 end
@@ -145,7 +148,7 @@ local function show(p)
   local body = mesh.bVisible and not mesh.bHiddenInGame and not p.IsAGhost       -- on a dead body it stays: that lies there in plain sight
   local back = body and tank(p)
   for _, e in ipairs(A.live) do
-    local on = body and not (e.pack and back)
+    local on = body and not back
     if on ~= e.seen and e.c:IsValid() then e.seen = on e.c:SetVisibility(on, false) end
   end
   A.shown, A.tank = body, back
@@ -161,11 +164,11 @@ function A.refresh()
   show(p)
   return true
 end
--- Dying throws the head far back, right to where the big thing on the back is. So that comes off, turns over in the air and lands
+-- Dying throws the head far back, right to where the big thing on the back is. So the whole rig comes off, turns over in the air and lands
 -- behind the body with its face up. A new life starts with a complete armor again.
 local function come_off(p)
   local r, back, mid, n = p:K2_GetActorRotation(), {}, {X = 0, Y = 0, Z = 0}, 0
-  for _, e in ipairs(A.live) do if e.pack and e.c:IsValid() then back[#back+1] = e end end
+  for _, e in ipairs(A.live) do if e.c:IsValid() then table.insert(back, e.pack and 1 or #back + 1, e) end end      -- all of it: the shoulder pieces stand on the back piece
   A.fall = {over = true}
   if #back == 0 then return end
   for _, v in ipairs(back[1].model.v) do mid.X, mid.Y, mid.Z, n = mid.X + v.X, mid.Y + v.Y, mid.Z + v.Z, n + 1 end
@@ -184,6 +187,11 @@ local function come_off(p)
   local base = KMath:TransformLocation(T, {X = 0, Y = 0, Z = 0})
   A.fall = {t = 0, parts = back, at = at, dx = dx, dy = dy, up = up, z = rest_at, time = time, rot = {Pitch = turn.Pitch, Yaw = turn.Yaw, Roll = turn.Roll},
     arm = {X = base.X - at.X, Y = base.Y - at.Y, Z = base.Z - at.Z}, axis = {X = dy, Y = -dx, Z = 0}}
+  -- how high it lies: the shoulder pieces rest on the ground (their feet and the mount may sink in a little)
+  local last, m, low = KMath:ComposeRotators(A.fall.rot, KMath:RotatorFromAxisAndAngle(A.fall.axis, A.TURN)), {X = mid.X / n, Y = mid.Y / n, Z = mid.Z / n}, {}
+  local ax, ay, az = KMath:GreaterGreater_VectorRotator({X = 1, Y = 0, Z = 0}, last).Z, KMath:GreaterGreater_VectorRotator({X = 0, Y = 1, Z = 0}, last).Z, KMath:GreaterGreater_VectorRotator({X = 0, Y = 0, Z = 1}, last).Z
+  for _, e in ipairs(back) do if not e.pack then for i = 1, #e.model.v, 3 do local v = e.model.v[i] low[#low + 1] = (v.X - m.X) * ax + (v.Y - m.Y) * ay + (v.Z - m.Z) * az end end end
+  if #low > 0 then table.sort(low) A.fall.z = math.max(rest_at, floor - low[math.max(1, math.floor(#low * .1))]) end
   for _, e in ipairs(back) do e.c:K2_DetachFromComponent(1, 1, 1, false) end
 end
 local function falling(dt)

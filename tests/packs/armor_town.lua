@@ -32,7 +32,11 @@ pad_stick(0, 0, 0, 0) wait(.6) mouse_to(300, 1000)
 at(6480, -8470, 0)
 step(function() local l = player():K2_GetActorLocation() note("before X", {zcore.stands.near and zcore.stands.near.id or "no stand near", math.floor(l.X), math.floor(l.Y), input.device(), tostring(zcore.bus.in_town), ui.open_menu and "menu open" or "no menu", input.grabbed() and "grabbed" or "free"})
   M.seen = {} M.watch = zcore.bus.on("frame", function() if input.pressed("Gamepad_FaceButton_Left") then M.seen[#M.seen + 1] = "X" end end) end)
-pad("X") wait(1.4) step(function() M.watch.off() note("X arrived", #M.seen) end) step(function() m = ui.open_menu check(m, "X opens the shop") equal(m.at, 3, "at the next set") end) shot("pad_window")
+for i = 1, 3 do -- the pretend gamepad can lose a press while several test games run; the note tells how many it took and how many arrived
+  step(function() if not ui.open_menu then M.presses = i PAD.set{buttons = {"X"}} end end) wait(.3) step(function() PAD.set{buttons = {}} end) wait(1.2)
+end
+step(function() M.watch.off() note("X: pressed, arrived", {M.presses, #M.seen}) equal(#M.seen, 1, "every X that arrives opens the shop at once") end)
+step(function() m = ui.open_menu check(m, "X opens the shop") equal(m.at, 3, "at the next set") end) shot("pad_window")
 pad("Right") step(function() check(m.at ~= 3, "DPad selects", m.at) m.at = 3 m.draw() end) wait(.3)
 pad("A") wait(.7) step(function() equal(A.rank, 3, "A buys") equal(money.get(), 0, "paid") end)
 pad("B") wait(1.4) step(function() check(not ui.open_menu, "B closes") check(not player().allInputLocked, "the controls are back") equal(player().CameraBoom.TargetOffset.Y, 0, "the camera is back") end) pad_off()

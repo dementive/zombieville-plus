@@ -1,6 +1,6 @@
 -- Everything at once: the finished packs together, one mission on every map in a row with jobs, challenges, weather and a crowd. Nothing may break, pile up or stay behind.
 -- Run with --mode null --start town --timeout 900       (packs that are not finished stay out of the list)
-local PACKS = {"example", "carnival", "frost", "graves", "beach", "area52", "freaks", "bosses", "juice", "market", "jobs"}
+local PACKS = {"example", "carnival", "frost", "graves", "beach", "area52", "freaks", "bosses", "juice", "market", "jobs", "armor", "people"}
 local MAPS = {"carnevil", "frost", "graves", "beach", "area52", "old"}
 local M, before, mem = nil, nil, {}
 local function world() local c, p = player().CharacterMovement, player() return table.concat({c.MaxWalkSpeed, c.GroundFriction, c.MaxAcceleration, math.floor(c:GetGravityZ()), UEHelpers.GetGameModeBase().CrateSpawnMax,
@@ -8,6 +8,7 @@ local function world() local c, p = player().CharacterMovement, player() return 
 local function actors() local n = 0 for _, a in ipairs(FindAllOf("Actor") or {}) do if a:IsValid() then n = n + 1 end end return n end
 step(function() local l = zc_load(PACKS) for p, e in pairs(l.failed) do note("FAILED " .. p, e) end check(next(l.failed) == nil, "all packs load") M = zcore.missions end)
 wait_for(function() return bus.in_town end, 15, "town") wait(2)
+step(function() zcore.armor.wear(5, true) end) wait(1)
 step(function() before = world() note("town_before", before) M.take("jobs_gus1") M.take("jobs_mabel4") M.take("jobs_kiki1") for _, id in ipairs({"low_gravity", "speed_freak", "tiny"}) do M.switch(id, true) end end)
 for round = 1, #MAPS do
   local kills = 0

@@ -26,7 +26,7 @@ Code and art were made with Claude (Anthropic).
 | `juice` | weather, hits, explosions, kill streaks, picture | done |
 | `market` | the Black Market: 13 gadgets, 12 trinkets, 2 pets, trophies | done |
 | `jobs` | the jobs board: 75 jobs, 17 challenges, a daily special | done |
-| `armor` | five sets of armor and a vendor in town | in progress, not switched on |
+| `armor` | five sets of armor, worn by all 22 characters, and a vendor in town | done |
 | `people` | every zombie and creature looks like its own person, some have names | done |
 
 `mods/ZombievillePlus/packs/packs.txt` decides which packs are loaded.

@@ -25,7 +25,7 @@ local function body(skin)                                  -- the body of one of
   if g and g:IsValid() then g.SkinMeshes:ForEach(function(k, v) if k:get() == skin then found = v:get() end end) end
   return found and found:IsValid() and found or nil
 end
-local function undress() for _, e in ipairs(form) do if e.c:IsValid() then e.c:K2_DestroyComponent(e.c) end end form, form_rank = {}, nil end
+local function undress() armor.undress(form) form, form_rank = {}, nil end
 local function show_form(on) for _, e in ipairs(form) do if e.c:IsValid() then e.c:SetVisibility(on, false) end end end      -- while somebody tries things on, only one set is to be seen
 local function dress_form()
   local d, n = stands.defs.armor, min((armor.rank or 0) + 1, 5)

@@ -4,6 +4,7 @@ design and one texture fit everybody and nothing is ever inside a jacket.
 
   sh tools/bl.sh art/model_src/armor.py design [1 2 ..]            model and paint the ranks (texture + shapes)
   sh tools/bl.sh art/model_src/armor.py settle Name [1 2 ..]       find the best place for the big things on one character (all poses)
+  sh tools/bl.sh art/model_src/armor.py seen [Name ...]            how much of the shoulder pieces shows from in front
   sh tools/bl.sh art/model_src/armor.py fit [Name ...]             wrap them on the characters, check all recorded poses, print the worst
   sh tools/bl.sh art/model_src/armor.py join                       write the game files (mods/ZombievillePlus/packs/armor/art)
   sh tools/bl.sh art/model_src/armor.py poster folder              the show pictures, from a run of tests/packs/armor_show.lua
@@ -142,6 +143,7 @@ def turned(prof, n=20, at=(0, 0, 0), glow=False):
             q = list(dict.fromkeys((a[k], a[(k + 1) % n], b[(k + 1) % n], b[k])))
             if len(q) > 2: F.append(tuple(q))
     return keep(solid_mesh(np.array(V) + at, F), glow)
+UP = np.array([(0, 0, 1), (1, 0, 0), (0, 1, 0)], float)                                          # turns a flat drawing so that it stands up and is seen from in front and from behind
 def foot(r, rgb, top):
     """What a shoulder piece stands on: a stout foot behind its rim that ends inside the shoulder blade (see `planted`)."""
     o = paint(turned([(0, -.200), (.060, -.200), (.072, -.180), (r, top - .012), (r, top), (0, top + .02)], 16), "metal", rgb); o["mount"] = True; return o
@@ -152,17 +154,22 @@ def mount(w, h, deep=.16, at=(0, 0), rgb=(.10, .11, .13), top=.02):
 # ------------------------------------------------------------------------------------------ paint: patterns that follow the sheet
 def _marked(t, base, o):
     """Any material plus painted marks: marks = [(function of sheet x, y -> 0..1, colour), ...]."""
-    c = artkit.KINDS[o.get("on", "metal")](t, base, o); x, y = SHEETS[o["sheet"]].sheet(t.p / BIG); k = t.light()
+    c = artkit.KINDS[o.get("on", "metal")](t, base, o); x, y = spot(t, o); k = t.light()
     for f, rgb in o.get("marks", ()): m = np.clip(f(x, y), 0, 1); c = lerp(c, tones(rgb, k + .06), m)
     if "dents" in o: c = lerp(c, c * .72, o["dents"] * smooth(.62, .74, noise3(t.p, 9, t.seed + 7)))
     return c
+def spot(t, o):
+    """Where on the drawing a point is. up: the drawing stands upright (see UP)."""
+    s = SHEETS[o["sheet"]]
+    if o.get("up"): q = s.local(t.p / BIG); return q[..., 1], q[..., 2]
+    return s.sheet(t.p / BIG)
 def _quilt(t, base, o):
     """Padded cloth sewn in diamonds: soft pillows with dark seams."""
-    g = o.get("size", .030); x, y = SHEETS[o["sheet"]].sheet(t.p / BIG); u, v = (x + y) / g, (x - y) / g; a, b = np.abs((u % 1) - .5) * 2, np.abs((v % 1) - .5) * 2; seam = np.maximum(a, b)
+    g = o.get("size", .030); x, y = spot(t, o); u, v = (x + y) / g, (x - y) / g; a, b = np.abs((u % 1) - .5) * 2, np.abs((v % 1) - .5) * 2; seam = np.maximum(a, b)
     c = tones(base, t.light(.26, .10, .45, .10) + .20 * (.62 - seam)); return lerp(c, tones(base, np.full(len(c), .12)), .8 * smooth(.86, .97, seam))
 def _polish(t, base, o):
     """Polished plate: broad soft upright reflections, a crisp pale edge, darker towards the bottom."""
-    x, y = SHEETS[o["sheet"]].sheet(t.p / BIG); g = o.get("size", .11); u = (x + .25 * y + .03 * noise3(t.p, 3, t.seed)) / g; k = t.light(.30, .10, .50, .06)
+    x, y = spot(t, o); g = o.get("size", .11); u = (x + .25 * y + .03 * noise3(t.p, 3, t.seed)) / g; k = t.light(.30, .10, .50, .06)
     c = tones(base, k - .05 + .16 * np.sin(u * math.tau)); c = lerp(c, tones(base, np.full(len(c), 1.15)), .55 * smooth(.93, .995, np.sin(u * math.tau + .4)))
     return lerp(c, tones(base, np.full(len(c), 1.12)), .75 * smooth(.024, .008, t.edge))
 artkit.KINDS.update({"marked": _marked, "quilt": _quilt, "polish": _polish})
@@ -186,9 +193,9 @@ def kitchen():
     for s, col in ((1, (.44, .075, .06)), (-1, (.05, .27, .29))):                                                # two real oven mitts, a left and a right one from different sets
         piece("pad" + "LR"[s < 0], "pad" + "LR"[s < 0])
         mitt = [(-.095, -.13), (.085, -.13), (.100, -.045), (.135, -.040), (.178, .020), (.172, .070), (.128, .072), (.102, .040), (.108, .115), (.062, .188), (-.020, .208), (-.092, .172), (-.122, .080), (-.110, -.020)]
-        o = [quilt(slab(shape(mitt, .04, 3, .03), .105, .038, 3, .040, -.055), col, size=.056)]
-        o.append(marks(put(turned([(0, -.032), (.100, -.032), (.112, -.022), (.112, .022), (.100, .032), (0, .032)], 18), (-.004, -.135, .005), (90, 0, 0), squash=(1.05, .62, 1)), "cloth", PALE, (lambda x, y: edge(-.142, -.128)(y), col)))
-        o.append(paint(put(rope([(math.cos(a) * .032, math.sin(a) * .032) for a in np.arange(9) / 9 * math.tau], .008, 5, True), (-.060, -.165, .050), (70, 0, 0)), "cloth", PALE)); bend(o, 1.7); foot(.085, (.30, .225, .12), -.04)
+        o = [quilt(slab(shape(mitt, .04, 3, .03), .056, .038, 3, .036, -.002), col, size=.056, up=True), put(quilt(slab(shape([(-x, y) for x, y in mitt], .04, 3, .03), .056, .038, 3, .036, -.002), col, size=.056, up=True), (0, 0, 0), (0, 180, 0))]     # padded in front and behind
+        o.append(marks(put(turned([(0, -.032), (.100, -.032), (.112, -.022), (.112, .022), (.100, .032), (0, .032)], 18), (-.004, -.135, 0), (90, 0, 0), squash=(1.05, .72, 1)), "cloth", PALE, (lambda x, y: edge(-.124, -.106)(y), col), up=True))
+        o.append(paint(put(rope([(math.cos(a) * .034, math.sin(a) * .034) for a in np.arange(9) / 9 * math.tau], .009, 5, True), (-.125, -.150, 0), (0, 0, 0)), "cloth", PALE)); put(o, (0, 0, .02), M=UP); foot(.078, (.33, .22, .11), -.125)          # it stands up and waves, on the handle of a wooden spoon
     piece("back"); mount(.17, .17); IRONS = (.105, .115, .14)                                                    # the whole frying pan: two eggs and bacon, sunny side up
     paint(turned([(0, 0), (.165, 0), (.190, .012), (.226, .078), (.224, .090), (.210, .088), (.176, .030), (.160, .022), (0, .022)], 28), "metal", IRONS, sharp=50)
     for s, dx in ((1, 0), (-1, .7)):
@@ -204,11 +211,11 @@ def round_(half, n, f=lambda x: 0): return [(-half + 2 * half * i / n, f(-half +
 REAR = 1.0                                                                                     # x of the middle of the back on the belt sheet
 def gym():
     NAVY, LACE = (.075, .115, .22), (.38, .32, .19)
-    piece("padL", "pad"); foot(.125, (.05, .07, .13), -.055)                                                               # football pads, worn over everything
-    o = marks(ball((.180, .205, .150), (0, 0, -.015), 24, 12, -.30, f=lambda d: (np.abs(d) ** 2.6).sum(1) ** (-1 / 2.6)), "metal", WHITE, (lambda x, y: edge(.022, .058, .003)(np.abs(x)), BLUE), (lambda x, y: edge(.112, .128, .003)(np.hypot(x * 1.1, y)), BLUE))
+    piece("padL", "pad"); foot(.125, (.085, .13, .26), -.055)                                                               # football pads, worn over everything
+    o = marks(ball((.180, .205, .185), (0, 0, -.015), 24, 12, -.28, f=lambda d: (np.abs(d) ** 2.6).sum(1) ** (-1 / 2.6)), "metal", WHITE, (lambda x, y: edge(.024, .072, .003)(np.abs(y)), BLUE), (lambda x, y: edge(.150, .172, .003)(y), BLUE))          # the stripes run from front to back: seen from everywhere
     paint(rope([(math.cos(a) * .184 * (abs(math.cos(a)) ** 2.6 + abs(math.sin(a)) ** 2.6) ** (-1 / 2.6), math.sin(a) * .209 * (abs(math.cos(a)) ** 2.6 + abs(math.sin(a)) ** 2.6) ** (-1 / 2.6)) for a in np.arange(26) / 26 * math.tau], .020, 6, True, -.052), "cloth", NAVY)
     q = slab(rect(.300, .170, .05), .050, .018, 2, .016, -.025); marks(q, "metal", WHITE, (lambda x, y: edge(.225, .243, .003)(y), BLUE)); put(q, (0, .185, -.085), (-42, 0, 0))
-    bolts([(-.090, .088), (.090, .088)], .014, .098)
+    bolts([(-.090, .118), (.090, .118)], .014, .118)
     piece("back"); mount(.20, .20); FOAM = (.05, .34, .60)                                                         # we are number one
     hand = [(-.090, -.275), (.090, -.275), (.098, -.165), (.160, -.105), (.172, .030), (.146, .088), (.064, .098), (.060, .310), (.0, .362), (-.060, .310), (-.064, .100), (-.105, .092), (-.192, .112), (-.214, .060), (-.166, .000), (-.156, -.105), (-.098, -.165)]
     o = [paint(slab(shape(hand, .045, 3, .035), .115, .036, 3, .016, -.02), "cloth", FOAM), paint(words("#1", .200, (-.002, -.030), .104, .018), "flat", (.62, .60, .54))]
@@ -220,12 +227,12 @@ def gym():
 def riot():
     DARK, PLATE, PALE = (.095, .12, .16), (.15, .185, .235), (.45, .47, .44)
     piece("padL", "pad"); foot(.125, (.10, .11, .13), -.055)                                                            # riot plates in three steps, with a police light on top
-    paint(ball((.150, .175, .125), (0, .045, -.045), 16, 9, -.5), "cloth", (.075, .085, .105)); paint(ball((.120, .105, .075), (0, .205, -.115), 12, 7), "cloth", (.075, .085, .105))
-    for i, (y, z, a, w, d) in enumerate(((.330, -.128, -58, .300, .150), (.215, -.030, -34, .345, .175), (.030, .042, -8, .380, .260))):
-        q = slab(rect(w, d, .035), .050, .016, 2, .010, -.02); marks(q, "metal", PLATE, *([] if i == 2 else [(lambda x, v, y=y: edge(y + .028, y + .058, .003)(v), (.55, .56, .52))])); put(q, (0, y, z), (a, 0, 0))
-    paint(slab(rect(.250, .135, .025, (0, -.005)), .030, .012, 1, .004, .066), "metal", DARK); paint(slab(rect(.215, .075, .02, (0, .005)), .030, .008, 1, 0, .092), "metal", (.05, .055, .065))
-    for s, col in ((1, (.95, .06, .05)), (-1, (.06, .20, 1.0))): glow(slab(rect(.088, .066, .022, (s * .052, .005)), .052, .018, 1, .006, .112), col)
-    bolts([(-.150, .055), (.150, .055), (-.150, -.045), (.150, -.045)], .013, .056)
+    put(marks(slab(shape([(-.125, .040), (.090, .040), (.205, -.018), (.275, -.130), (.235, -.160), (.130, -.115), (-.105, -.085)], .02), .290, .012, 1, 0, -.145), "metal", (.115, .14, .18), (lambda x, y: edge(.150, .195, .003)(x - y * .8), (.55, .56, .52)), up=True), (0, 0, 0), M=UP)          # closed in front and behind
+    for i, (y, z, a, w, d) in enumerate(((.258, -.108, -60, .305, .130), (.165, -.022, -34, .335, .150), (.0, .040, -6, .350, .250))):
+        q = slab(rect(w, d, .035), .050, .016, 2, .010, -.02); marks(q, "metal", PLATE, *([] if i == 2 else [(lambda x, v, y=y: edge(y + .020, y + .048, .003)(v), (.55, .56, .52))])); put(q, (0, y, z), (a, 0, 0))
+    paint(slab(rect(.180, .310, .025, (0, .010)), .040, .012, 1, .004, .060), "metal", DARK)                      # the lights lie across: red and blue are both seen from in front and from behind
+    for s, col in ((1, (.95, .06, .05)), (-1, (.06, .20, 1.0))): glow(slab(rect(.136, .128, .030, (0, .010 + s * .074)), .118, .030, 2, .012, .096), col)
+    bolts([(-.140, .055), (.140, .055), (-.140, -.065), (.140, -.065)], .013, .056)
     piece("back"); mount(.24, .22)                                                                                 # a whole riot shield; somebody did bite
     q = [(-.330, .330), (.120, .330), (.150, .285), (.205, .275), (.215, .225), (.270, .205), (.285, .150), (.330, .125), (.330, -.300), (.280, -.350), (-.280, -.350), (-.330, -.300)]
     o = [marks(slab(shape(q, [.045, .012, .02, .010, .02, .010, .02, .012, .045, .03, .03, .045], 3, .04), .040, .014, 3, 0, 0), "metal", DARK, (lambda x, y: edge(-.332, -.300, .003)(y), (.55, .56, .52)))]
@@ -318,11 +325,12 @@ def anchored(q, piece, vi, tri, place, doll, deep=.045):
 def planted(q, piece, vi, tri, place, goal):
     """The foot of a shoulder piece ends inside the thing on the back (goal, found by `settle`): behind the body, where no arm and no hair comes, and both hang on the same bone."""
     m = np.zeros(len(q), bool); m[vi[np.unique(tri[piece < 0])]] = True; low = q[m][:, 2].min(); top = q[m][:, 2].max(); w = np.clip((top - .02 - q[:, 2]) / (top - .02 - low), 0, 1) * m
-    return q + w[:, None] * (place.local(np.array(goal)) - [0, 0, low])
+    a = np.array([0, 0, top - .02]); u = place.local(np.array(goal)) - a; n = np.linalg.norm(u); u /= n; axis = np.cross([0, 0, -1.], u); s = np.linalg.norm(axis); axis /= max(s, 1e-9); turn = math.atan2(s, -u[2]) * smooth(0, .35, w)[:, None]     # round all the way: every ring stands square to the leg, so a flat leg is as stout as a steep one
+    r = q * [1, 1, 0]; r = r * np.cos(turn) + np.cross(axis, r) * np.sin(turn) + axis * (r @ axis)[:, None] * (1 - np.cos(turn)); return np.where((w > 0)[:, None], a + (w * n)[:, None] * u + r, q)
 class Feet:
     """Where the foot of a shoulder piece can end, and what comes into its way."""
-    def __init__(self, D, solid, B):
-        k = D["padL_flat"][D["padL_vi"][np.unique(D["padL_t"][D["padL_piece"] < 0])]]; self.top = k[:, 2].max() - .02; self.r = float(np.abs(k[:, :2]).max()); c = np.argwhere(solid.d >= min(3., solid.d.max() * .8)); c = c[:: max(1, len(c) // 1500)]; self.ends = B.wrap(solid.lo + (c + .5) * solid.cell)
+    def __init__(self, D, solid, B, aside=0):
+        k = D["padL_flat"][D["padL_vi"][np.unique(D["padL_t"][D["padL_piece"] < 0])]]; self.top = k[:, 2].max() - .02; self.r = float(np.abs(k[:, :2]).max()); c = np.argwhere(solid.d >= min(3., solid.d.max() * .8)); c = c[np.abs(solid.lo[0] + (c[:, 0] + .5) * solid.cell) >= aside]; c = c[:: max(1, len(c) // 1500)]; self.ends = B.wrap(solid.lo + (c + .5) * solid.cell)
     def best(self, crowd, place):
         a = place.at + place.R @ np.array([0, 0, self.top]) * place.size; far = np.linalg.norm(self.ends - a, axis=1); r = self.r * place.size; out = None; n = len(crowd.sel); m = crowd.l != 4
         for k in (0., .6, 2.):                                                                 # straight to it, or rather further back
@@ -358,13 +366,44 @@ def in_mount(crowd, place, box, behind=-.25):
     """Share of poses in which hair, headband, arms or guns are where the mount is (behind the clothes, more than a unit deep)."""
     m = (crowd.p[:, 0] < behind) & np.isin(crowd.l, [k for k, n in enumerate(FILL) if n in ("head", "arms", "guns")]); q = place.local(crowd.p[m]); d = box[1] - np.abs(q[:, :2] - box[0])
     return len(np.unique(crowd.f[m][(d.min(1) > .01) & (q[:, 2] < 0)])) / len(crowd.sel)
-WANT = {1: .9, 2: .95, 3: .9, 4: 1.12, 5: 1.05}                                              # how big the shoulder pieces would like to be
+SHOWN = {1: 3.6, 2: 4.6, 3: 5.4, 4: 6.2}                                                              # so much of each shoulder piece has to be seen from in front (see Seen); rank 5 stands high anyway
+WANT = {1: .85, 2: .92, 3: .92, 4: 1.12, 5: 1.05}                                              # how big the shoulder pieces would like to be
 PAD = dict(y=(.04, .12, .48), x=(.04, -.50, -.08), z=(.04, -.24, .16), droop=(10, -5, 70), turn=(12, -10, 95), size=(.08, .55, 1.0))
+class Seen:
+    """How much of a shoulder piece is seen from in front, past the head, the arms and the clothes: standing with empty hands, and with every weapon."""
+    VIEWS = ((18, 7), (-18, 7), (0, 7), (0, 36), (32, 36), (-32, 36))
+    def __init__(self, doll, n=16, cell=.03):
+        W = poses.what(doll.kind); k = np.nonzero(np.logical_or.reduce([np.char.startswith(W, w) for w in ("idle", "run", "fire")]))[0]; M = poses(doll.kind)[k[np.linspace(0, len(k) - 1, n).astype(int)]]; pick = np.unique(np.floor(doll.p / .018).astype(int), axis=0, return_index=True)[1]
+        P = np.concatenate([doll.p[pick][None], doll.posed(M, None, pick)]); T = np.concatenate([np.eye(4)[None], doll.moves(M)[:, IX["UpperChest"]]]); self.n = n + 1; self.cell, self.K, self.Z = cell, [], []; self.g = 90
+        for yaw, up in self.VIEWS:
+            a, b = math.radians(yaw), math.radians(up); d = np.array((math.cos(a) * math.cos(b), math.sin(a) * math.cos(b), math.sin(b))); u = np.array((-math.sin(a), math.cos(a), 0)); E = np.stack([u, np.cross(d, u), d])
+            for p, t in zip(P, T):
+                mid = E[:2] @ t[:3, 3]; q = p @ E.T; c = np.clip(((q[:, :2] - mid) / cell + self.g / 2).astype(int), 0, self.g - 1); z = np.full((self.g, self.g), -9.); np.maximum.at(z, (c[:, 0], c[:, 1]), q[:, 2])
+                near = np.max([np.roll(z, s, a_) for a_ in (0, 1) for s in (1, -1)], 0); z = np.where(z < -8, np.where(sum(np.roll(z, s, a_) > -8 for a_ in (0, 1) for s in (1, -1)) > 2, near, z), z)
+                self.K.append(np.concatenate([E @ t[:3, :3], (E @ t[:3, 3] - [*mid, 0])[:, None]], 1)); self.Z.append(z)
+        self.K, self.Z = np.array(self.K), np.array(self.Z)
+    def area(self, v):
+        """In square units / 100, the mean of the views: (standing, with weapons). The one behind the head counts too."""
+        q = np.einsum("nij,pj->npi", self.K[:, :, :3], v) + self.K[:, None, :, 3]; c = np.clip((q[..., :2] / self.cell + self.g / 2).astype(int), 0, self.g - 1); n = np.arange(len(q))[:, None]; ok = q[..., 2] > self.Z[n, c[..., 0], c[..., 1]] - .01
+        hit = np.zeros(self.Z.shape, bool); hit[np.broadcast_to(n, ok.shape)[ok], c[..., 0][ok], c[..., 1][ok]] = True; a = hit.sum((1, 2)).reshape(-1, self.n) * self.cell ** 2 * 100; return min(a[:, 0].mean(), 1.5 * a[:2, 0].min()), a[:, 1:].mean()
+def few3(D, p): q = D[p + "_flat"][D[p + "_vi"][np.unique(D[p + "_t"][D[p + "_piece"] >= 0])]]; return q[np.unique(np.floor(q / .03).astype(int), axis=0, return_index=True)[1]]
+def seen(names):
+    """Prints how much of both shoulder pieces is seen from in front, left right (left right with weapons), for every rank."""
+    for n in names:
+        doll = Doll(n); e = Seen(doll); row = []
+        for r in RANKS: D = np.load(TEMP / f"rank{r}.npz"); L = loose(doll, r); a, b = (e.area(L[p].wrap(few3(D, p))) for p in ("padL", "padR")); row.append("%.1f %.1f (%.1f %.1f)" % (a[0], b[0], a[1], b[1]))
+        print(f"SEEN {n:12s}", "  ".join(row), flush=True)
+def cells(P, up=36):
+    """The outline as `outline` sees it, as two pictures of little squares: from behind and from in front."""
+    A = np.zeros((2, 140, 140), bool)
+    for i, s in enumerate((1, -1)): a = math.radians(up); u = np.stack([P[:, 1], P[:, 0] * s * math.sin(a) + P[:, 2] * math.cos(a)], 1); c = np.clip(np.floor(u / .025).astype(int) + 70, 0, 139); A[i][c[:, 0], c[:, 1]] = True
+    return A
+SHARE = {1: (.42, .56), 2: (.64, .76), 3: (.76, .85), 4: (.50, .80)}                                         # how much a rank may add to the outline, as shares of what rank 4 adds (4: of rank 5): every rank has to look bigger than the one before
 def settle(name, ranks, what=("pad", "back")):
     """Finds the best places: as big as this character's hair, hat, arms and guns allow. Shoulder caps sit on the arm, ranks may only grow."""
     doll = Doll(name); f = PLACED / f"{name}.json"; PLACED.mkdir(exist_ok=True); P = json.loads(f.read_text()) if f.exists() else {}
-    back = Crowd(doll, "UpperChest", 9, .024, ((-1.1, -.95, -.75), (.12, .95, .95))); bad = lambda v: v[1] * (1 + v[0] / 5) + 12 * max(0, v[1] - .011)     # deep is worse than often; more than 1.1% of the poses is not wanted at all
-    say = lambda r: "  ".join(f"{k} {v[0]:.1f}/{v[1]:.0%}" for k, v in r.items() if v[1] > .004); clothes = doll.p[(doll.part == TORSO) & (np.abs(doll.p[:, 2]) < .3) & (doll.p[:, 0] < .02)]; clothes = clothes[np.unique(np.floor(clothes / .03).astype(int), axis=0, return_index=True)[1]]
+    strict = "strict" in what; back = Crowd(doll, "UpperChest", 4 if strict else 9, .024, ((-1.1, -.95, -.75), (.12, .95, .95))); bad = lambda v: v[1] * (1 + v[0] / 5) + 12 * max(0, v[1] - .011)     # deep is worse than often; more than 1.1% of the poses is not wanted at all
+    say = lambda r: "  ".join(f"{k} {v[0]:.1f}/{v[1]:.0%}" if k not in ("shown", "grow") else f"grow {v[0]:.2f}" if k == "grow" else f"shown {v[0]:.1f} {v[1]:.1f}" for k, v in r.items() if v[1] > .004); clothes = doll.p[(doll.part == TORSO) & (np.abs(doll.p[:, 2]) < .3) & (doll.p[:, 0] < .02)]; clothes = clothes[np.unique(np.floor(clothes / .03).astype(int), axis=0, return_index=True)[1]]
     def search(cost, o, steps):
         c, r = cost(o)
         for scale in (1, .5, .25):
@@ -382,25 +421,41 @@ def settle(name, ranks, what=("pad", "back")):
         return c, o, r
     for rank in ranks:
         D = np.load(TEMP / f"rank{rank}.npz"); S = solids(D); q = D["back_flat"][D["back_vi"][np.unique(D["back_t"][D["back_piece"] < 0])]][:, :2]; box = (q.min(0) + q.max(0)) / 2, (q.max(0) - q.min(0)) / 2; now = P.setdefault(str(rank), {})
+        low = few3(D, "back"); up_ = doll.moves(poses(doll.kind)[back.sel])[:, IX["UpperChest"], 2]
+        def sunk(o): z = (Loose.back(doll, **o).wrap(low) @ up_[:, :3].T + up_[:, 3]).min(0); q = (float(doll.C[2, 3]) - z) * 100; return float(np.median(q)), float(q.max())         # how deep it hangs in the floor: usually, at worst
         def cost_back(o):
-            r = back.test(S["back"], Loose.back(doll, **o)); r["mount"] = (1., in_mount(back, Loose.back(doll, **o), box)); return 2.4 * r["mount"][1] + 2 * (bad(r["head"]) + bad(r["arms"]) + .4 * bad(r["guns"]) + bad(r["legs"]) + bad(r["torso"])) + 1.6 * (o["out"] - .22) + 1.1 * (1 - o["size"]) + .5 * abs(o["z"] + .12) + .006 * abs(o["tilt"] - 24), r
+            r = back.test(S["back"], Loose.back(doll, **o)); g = sunk(o); r["floor"] = (g[0], 1.); r["mount"] = (1., in_mount(back, Loose.back(doll, **o), box)); return .05 * max(0, g[0] + 1) + .012 * max(0, g[1] - 8) + (3 if strict else 1) * 2.4 * r["mount"][1] + (6 if strict else 2) * (bad(r["head"]) + bad(r["arms"]) + (1 if strict else .4) * bad(r["guns"]) + bad(r["legs"]) + bad(r["torso"])) + 1.6 * (o["out"] - .22) + 1.1 * (1 - o["size"]) + .5 * abs(o["z"] + .12) + .006 * abs(o["tilt"] - 24), r
         if "back" in what or "tune" in what:                                                       # "tune": starts from the place that is there, for the few that touch something
-            starts = [now["back"]] if "tune" in what else [{**START["back"], "z": z, "out": out} for z, out in ((-.14, .30), (-.24, .30), (-.18, .42))]; best = min((search(cost_back, o, dict(out=(.04, .20, .60), z=(.04, -.36, .06), tilt=(8, 0, 44), size=(.08, .60, 1.0))) for o in starts), key=lambda b: b[0]); now["back"] = best[1]; print(f"  {name:12s} {rank} back {best[1]}  {say(best[2])}", flush=True)
-        if "pad" not in what: continue
-        B = Loose.back(doll, **now["back"]); pick = lambda p: (lambda q: q[np.unique(np.floor(q / .03).astype(int), axis=0, return_index=True)[1]])(D[p + "_flat"][D[p + "_vi"][np.unique(D[p + "_t"][D[p + "_piece"] >= 0])]]); thing, shape_ = B.wrap(pick("back")), pick("padL"); firm = np.concatenate([clothes, thing]); feet = Feet(D, S["back"], B); want = next((float(w[5:]) for w in what if w.startswith("size=")), WANT[rank])
-        half = {}
+            n_ = now.get("back"); starts = [n_, {**n_, "size": max(.55, n_["size"] - .1)}, {**n_, "size": max(.55, n_["size"] - .12), "z": n_["z"] + .06}, {**n_, "z": n_["z"] + .06, "out": n_["out"] + .06}, {**n_, "z": n_["z"] - .06, "size": max(.55, n_["size"] - .1)}] if "tune" in what else [{**START["back"], "z": z, "out": out} for z, out in ((-.14, .30), (-.24, .30), (-.18, .42))]; best = min((search(cost_back, o, dict(out=(.04, .20, .60), z=(.04, -.50, .06), tilt=(8, 0, 44), size=(.08, .55, 1.0))) for o in starts), key=lambda b: b[0]); now["back"] = best[1]; print(f"  {name:12s} {rank} back {best[1]}  {say(best[2])}", flush=True)
+        if "pad" not in what and "feet" not in what: continue
+        B = Loose.back(doll, **now["back"]); pick = lambda p: (lambda q: q[np.unique(np.floor(q / .03).astype(int), axis=0, return_index=True)[1]])(D[p + "_flat"][D[p + "_vi"][np.unique(D[p + "_t"][D[p + "_piece"] >= 0])]]); thing, shape_ = B.wrap(pick("back")), pick("padL"); firm = np.concatenate([clothes, thing]); feet = Feet(D, S["back"], B, {3: .27, 4: .22}.get(rank, 0)); want = next((float(w[5:]) for w in what if w.startswith("size=")), WANT[rank])
+        goal = next((float(w[6:]) for w in what if w.startswith("shown=")), SHOWN.get(rank)); eye = Seen(doll) if goal else None; half = {}; R = {**PAD, "size": (.08, .45, want), **(dict(z=(.04, -.20, .40), y=(.04, .20, .62), droop=(10, {1: -30, 2: -10, 3: 0, 4: 0}[rank], 50), turn=(12, -40, 60)) if goal else {})}          # (the feet of rank 3 stay beside the words on the shield, those of rank 4 beside the rubber duck)
+        if goal:
+            bare = cells(doll.p); size_ = bare.sum((1, 2)); above = 5 if rank == 4 else 4; W = wrapped(above, np.load(TEMP / f"rank{above}.npz"), doll); four = float(((cells(np.concatenate([w[0] for w in W.values()])) & ~bare).sum((1, 2)) / size_).mean()); low, high = (x * four for x in SHARE[rank])
+            fine_ = lambda q: q[np.unique(np.floor(q / .015).astype(int), axis=0, return_index=True)[1]]; body_ = bare | cells(B.wrap(D["back_flat"])); K_ = np.nonzero(D["padL_piece"] >= 0)[0]; T_ = D["padL_flat"][D["padL_vi"]][D["padL_t"][K_]]; dense = fine_(np.concatenate([np.einsum("nij,i->nj", T_, w) for w in ((1, 0, 0), (0, 1, 0), (0, 0, 1), (.5, .5, 0), (0, .5, .5), (.5, 0, .5), (.34, .33, .33))]))
+            def flat_(v): a = math.radians(25); return set(map(tuple, np.floor(np.stack([v[:, 1], v[:, 0] * math.sin(a) + v[:, 2] * math.cos(a)], 1) / .03).astype(int).tolist()))
+            joke = flat_(thing); cover = lambda o: len(joke & set().union(*(flat_(Loose.blade(doll, s, **o).wrap(dense)) for s in (1, -1)))) / len(joke)                    # how much of the thing on the back the shoulder pieces hide from behind
+            grown = lambda o: float((((body_ | cells(np.concatenate([Loose.blade(doll, s, **o).wrap(dense) for s in (1, -1)]))) & ~bare).sum((1, 2)) / size_).mean())
         for s in (1, -1): m = back.p[:, 1] * s > -.05; h = half[s] = Crowd.__new__(Crowd); h.__dict__.update(back.__dict__); h.p, h.f, h.l = back.p[m], back.f[m], back.l[m]
         def one(o, s):
             p = Loose.blade(doll, s, **o); r = half[s].test(S["pad"], p); [r.pop(k, 0) for k in ("torso", "skin", "loose")]; v = p.wrap(shape_)
-            gap = np.percentile(np.sqrt(((v[:, None] - firm[None]) ** 2).sum(-1)).min(1), 5) * 100; r["in back"] = (0., float((S["back"].depth(B.local(v)) > 0).mean())); r["gap"] = (float(gap), 0.); r["foot"] = feet.best(half[s], p)[0]; return r
+            gap = np.percentile(np.sqrt(((v[:, None] - firm[None]) ** 2).sum(-1)).min(1), 5) * 100; r["in back"] = (0., float((S["back"].depth(B.local(v)) > 0).mean())); r["gap"] = (float(gap), 0.); r["foot"] = feet.best(half[s], p)[0]
+            if eye: r["shown"] = eye.area(v)
+            return r
         def cost_pad(o, sides=(1, -1), like=None):
-            two = [one(o, s) for s in sides]; r = {k: max((x[k] for x in two), key=lambda v: (v[1], v[0])) for k in two[0]}; gap = max(x["gap"][0] for x in two); r["gap"] = (gap, 0.)
+            two = [one(o, s) for s in sides]; shown = [x.pop("shown", None) for x in two]; r = {k: max((x[k] for x in two), key=lambda v: (v[1], v[0])) for k in two[0]}; gap = max(x["gap"][0] for x in two); r["gap"] = (gap, 0.)
             same = sum(abs(o[k] - like[k]) for k in ("x", "y", "z", "size")) * 1.5 + .008 * (abs(o["droop"] - like["droop"]) + abs(o["turn"] - like["turn"])) if like else 0
+            if goal:
+                g = grown(o); r["grow"] = (g / four, 1.); r["shown"] = still, busy = min(x[0] for x in shown), float(np.mean([x[1] for x in shown])); return (6 if strict else 2) * sum(bad(r[k]) for k in ("head", "arms", "guns", "legs", "foot")) + 2 * max(0, cover(o) - .06) + max(0, 1 - still / goal) + .5 * max(0, 1 - busy / goal) + .03 * max(0, gap - 4) + .06 * max(0, gap - 12) + 2.5 * max(0, r["in back"][1] - .08) + .3 * max(0, want - o["size"]) + 4 * max(0, g / high - 1) + 4 * max(0, 1 - g / low) + 1. * max(0, -.42 - o["x"]) + .6 * max(0, o["y"] - .50) + .003 * abs(o["droop"] - 14) + .002 * abs(o["turn"] - (20 if rank == 4 else 5)) + same, r
             return 2 * sum(bad(r[k]) for k in ("head", "arms", "guns", "legs", "foot")) + .10 * max(0, gap - 1.2) + .30 * max(0, gap - 2.5) + 2.5 * max(0, r["in back"][1] - .08) + 4 * max(0, .31 - o["y"]) + 1.3 * max(0, .36 - o["y"]) + .6 * max(0, o["y"] - .40) + 1. * abs(o["z"] - .02) + 1.2 * max(0, want - o["size"]) + 1. * max(0, -.22 - o["x"]) + .003 * abs(o["droop"] - 22) + .002 * abs(o["turn"] - 25) + same, r
-        starts = [{**START["pad"], "y": y, "x": x, "z": z, "size": k} for y, x, z, k in ((.34, -.24, .0, .9), (.28, -.30, .04, .9), (.36, -.30, -.12, .8), (.40, -.36, .02, .9), (.20, -.40, .04, .8))]; PAD["size"] = (.08, .55, want); best = min((search(cost_pad, {**o, "size": min(want, o["size"])}, PAD) for o in starts), key=lambda b: b[0]); both = best[1]; now["pad"] = both; now.pop("padR", 0); now.pop("wide", 0)
-        print(f"  {name:12s} {rank} pads {best[0]:.2f} {both}  {say(best[2])}  gap {best[2]['gap'][0]:.1f}", flush=True)
-        if max(best[2][k][1] for k in ("head", "arms", "guns", "legs", "foot")) > .015:                    # left and right alike does not work here: a little different then
-            for s, key in ((1, "pad"), (-1, "padR")): b_ = search(lambda o: cost_pad(o, (s,), both), both, PAD); now[key] = b_[1]; print(f"  {name:12s} {rank} {key:4s} {b_[0]:.2f} {b_[1]}  {say(b_[2])}  gap {b_[2]['gap'][0]:.1f}", flush=True)
+        spots = ((.34, -.24, .0, .9), (.28, -.30, .04, .9), (.36, -.30, -.12, .8), (.40, -.36, .02, .9), (.20, -.40, .04, .8)) if not goal else ((.42, -.40, .06, .8), (.46, -.34, .14, .7), (.40, -.44, .20, .8), (.36, -.36, .0, .8))
+        if "from" in what: starts = [now["pad"]] + ([{**now["pad"], "y": .5, "z": now["pad"]["z"] - .12, "droop": 14}] if rank == 2 else [])                                              # "from": starts from the place that is there; "strict": looks at more poses and minds every touch three times as much
+        else: starts = [{**START["pad"], "y": y, "x": x, "z": z, "size": k, **(dict(droop=14, turn=5) if goal else {})} for y, x, z, k in spots]
+        if "pad" in what:                                                                      # "feet" alone: the pieces stay, only their feet look for a better place
+            best = min((search(cost_pad, {**o, "size": min(want, o["size"])}, R) for o in starts), key=lambda b: b[0]); both = best[1]; now["pad"] = both; now.pop("padR", 0); now.pop("wide", 0)
+            print(f"  {name:12s} {rank} pads {best[0]:.2f} {both}  {say(best[2])}  gap {best[2]['gap'][0]:.1f}", flush=True)
+            if max(best[2][k][1] for k in ("head", "arms", "guns", "legs", "foot")) > .015:                    # left and right alike does not work here: a little different then
+                for s, key in ((1, "pad"), (-1, "padR")): b_ = search(lambda o: cost_pad(o, (s,), both), both, R); now[key] = b_[1]; print(f"  {name:12s} {rank} {key:4s} {b_[0]:.2f} {b_[1]}  {say(b_[2])}  gap {b_[2]['gap'][0]:.1f}", flush=True)
         for s, key in ((1, "footL"), (-1, "footR")): now[key] = [round(float(x), 4) for x in feet.best(half[s], Loose.blade(doll, s, **(now["pad"] if s > 0 else now.get("padR", now["pad"]))))[1]]
         f.write_text(json.dumps(P, indent=1))
     f.write_text(json.dumps(P, indent=1))
@@ -446,7 +501,7 @@ def bone_of(sheet): return "UpperChest"                                         
 def look(me, img):
     m = bpy.data.materials.new("m"); m.use_nodes = True; t = m.node_tree.nodes.new("ShaderNodeTexImage"); t.image = img; t.interpolation = "Closest" if img.name.startswith("bodycol") else "Linear"; m.node_tree.nodes.active = t; me.materials.append(m)
     o = bpy.data.objects.new("o", me); bpy.context.scene.collection.objects.link(o); return o
-VIEWS = ((0, 6), (90, 6), (180, 10), (215, 36), (35, 36))
+VIEWS = ((-18, 7), (-32, 36), (90, 6), (160, 12), (215, 36))
 def show(out, jobs, views=VIEWS, size=400, wide=1.75, mid=(-.08, 0, .02)):
     """jobs = [(name, rank, pose matrix or None)]"""
     rows = []
@@ -557,6 +612,7 @@ if __name__ == "__main__":
     if a[0] == "design": [design(int(r)) for r in a[1:] or RANKS]
     if a[0] == "settle": settle(a[1], [int(r) for r in a[2:] if r.isdigit()] or RANKS, [r for r in a[2:] if not r.isdigit()] or ("pad", "back"))
     if a[0] == "fit": [fit_all(n) for n in a[1:] or NAMES]
+    if a[0] == "seen": seen(a[1:] or NAMES)
     if a[0] == "icons": icons()
     if a[0] == "join": join([int(r) for r in a[1:]] or RANKS)
     if a[0] == "show": show(a[1], [(n, int(r), None) for n in a[3:] for r in a[2]])

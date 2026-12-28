@@ -2,9 +2,8 @@
 
 - Every pack has its own page in `docs/packs/`, with what is tested and what is not. `packs/packs.txt` says which packs are loaded.
 - `tests/core/soak_all.lua` plays one mission on each of the six maps with everything switched on: no errors. Memory for scripts stays around 80 to 120 MB.
-- Frame rate (`tools/perf.py`, RTX 5060 Laptop, 2560x1440, 32 to 38 zombies, without the pack people): 115 to 120 fps, slowest 1 % 59 to 67. The game
-  without the mod: 127. Our scripts take 1.6 to 2.2 ms of a frame.
-- In progress: armor (five sets and a vendor in town).
+- Frame rate (`tools/perf.py`, RTX 5060 Laptop, 2560x1440, 32 to 38 zombies): 105 to 138 fps depending on map and moment, slowest 1 % 45 to 67. The game
+  without the mod: 125 to 134. Our scripts take 1.6 to 2.5 ms of a frame.
 
 Not tested
 - Co-op with real people. Two copies on one PC worked; see docs/packs/options.md for what each player sees.

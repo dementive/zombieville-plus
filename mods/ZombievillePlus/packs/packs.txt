@@ -10,5 +10,5 @@ bosses
 juice
 market
 jobs
+armor
 people
-# not finished yet: armor
