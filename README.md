@@ -89,3 +89,7 @@ The top of `tools/nexus.py` explains the steps. Only committed files go into the
 - Test copies, reports, films and old backups.
 
 Some zombie skins are painted over the game's own textures. Zombieville USA 3D belongs to Mika Mobile; this is a fan project and not connected to them.
+
+## License
+
+[MIT](LICENSE): use and change it as you like, but keep the copyright notice. This covers our own work, not the parts that belong to the game.

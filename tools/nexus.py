@@ -49,7 +49,7 @@ def check_page(t):
 
 def committed(folder):
     """The committed state of what goes into the download, so that half-finished work never gets out."""
-    data = subprocess.run(["git", "archive", "HEAD", "mods", "nexus", "docs/pictures"], cwd=R, check=True, capture_output=True).stdout
+    data = subprocess.run(["git", "archive", "HEAD", "mods", "nexus", "docs/pictures", "LICENSE"], cwd=R, check=True, capture_output=True).stdout
     tarfile.open(fileobj=io.BytesIO(data)).extractall(folder, filter="data")
     return Path(folder)
 
@@ -67,6 +67,7 @@ def build(work):
         (ue / "Mods").mkdir(parents=True)
         mod = release.copy_mod(ue, src)
         (mod / "README.txt").write_text(text("README.txt", src), encoding="utf-8", newline="\r\n")
+        shutil.copy2(src / "LICENSE", mod / "LICENSE.txt")
         files = sorted(p for p in stage.rglob("*") if p.is_file())
         bad += [f"does not belong into the download: {p.relative_to(stage)}" for p in files if p.suffix.lower() not in PLAYER_FILES]
         if bad:
