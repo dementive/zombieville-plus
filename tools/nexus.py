@@ -4,6 +4,7 @@
   python tools/nexus.py build --work     the same from the files as they are now; normally only what is committed goes in
   python tools/nexus.py check            only check the page text
   python tools/nexus.py test             unpack the finished zip into a test copy of the game, as a player would, and play it
+  python tools/nexus.py test --odd       the same with a game folder that has brackets and special letters in its name
 
 The sources are in nexus/: VERSION, description.bbcode, README.txt (goes into the zip), CHANGELOG.txt (newest version first).
 {version} and {repo} are filled in. A new release: change VERSION, add its lines to CHANGELOG.txt, commit, build, test, upload by hand."""
@@ -87,7 +88,7 @@ def build(work):
         print(f"{out.relative_to(R)}: description.txt ({len(page)} characters, paste it with the editor in BBCode mode), changelog.txt, pictures")
 
 
-def test():
+def test(odd):
     """The way a player installs it, then town and a mission."""
     import time, ztest as Z, lab as L
     ver = text("VERSION").strip()
@@ -103,7 +104,16 @@ def test():
                 to = lab.ue / i.filename[len(INTO) + 1:]
                 to.parent.mkdir(parents=True, exist_ok=True)
                 to.write_bytes(z.read(i))
-        print("unpacked into", lab.ue)
+        if odd:                          # a second mirror of hard links; started from its top folder, like Steam does it
+            L.MIRROR = L.LABS / "odd" / "Prüf (x86) Игра"
+            L.EXE, L.WIN64 = L.MIRROR / "Exodus/Binaries/Win64/Exodus-Win64-Shipping.exe", L.MIRROR
+            L.make_mirror()
+            there = L.EXE.parent / "ue4ss"
+            if there.exists():
+                shutil.rmtree(there)
+            shutil.copytree(lab.ue, there)
+            lab.ue = there
+        print("unpacked into", ascii(str(lab.ue)))
         out = Z.quiet(lab.launch, "hidden", "real")
         assert "bridge up" in out, out
         Z.must(lab, f'ZMOD = "{L.fwd(L.ZMOD)}" LAB = "{L.fwd(lab.root)}"')
@@ -135,6 +145,6 @@ if __name__ == "__main__":
         bad = check_page(text("description.bbcode"))
         sys.exit("\n".join(bad) if bad else print("page text is fine"))
     elif what == "test":
-        sys.exit(0 if test() else 1)
+        sys.exit(0 if test("--odd" in sys.argv) else 1)
     else:
         sys.exit(__doc__)
