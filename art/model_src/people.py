@@ -242,7 +242,7 @@ def _pack(b, col, trim, size=(.17, .34, .34), z=.44):
     paint(ball(.020, c + Vector((-size[0] / 2 - .055, 0, -.02))), "silver", STUFF.silver)
     for s in (1, -1): P = strap(b, s * .165); P = [Vector((x - .01, s * .15, z + .13 - b.up))] + [p for p in P if p.x > x + .03] ; paint(tube(P, [.015] * len(P), 6), "cloth", trim)
 def backpack(b): _pack(b, (.13, .30, .32), (.44, .20, .07))
-def schoolbag(b): _pack(b, (.40, .11, .22), (.52, .40, .30), (.15, .31, .30), .45)
+def schoolbag(b): _pack(b, (.40, .11, .22), (.52, .40, .30), (.13, .24, .25) if b.kind == "Spitter" else (.15, .31, .30), .44 if b.kind == "Spitter" else .45)
 def fanny(b):
     P = around(b, .345, 28, .012, .03); paint(tube(P + [P[0]], [.020] * 29, 6, False), "cloth", (.10, .10, .13)); f = max(P, key=lambda p: p.x); c = Vector((f.x + .030, .02, f.z - .005)); paint(chunk((.065, .19, .10), c, bevel=.42, wonk=.04), "cloth", (.46, .16, .34)); paint(chunk((.030, .19, .022), c + Vector((.040, 0, .022)), bevel=.4), "cloth", (.12, .34, .38)); paint(ball(.018, c + Vector((.056, .085, .022))), "silver", STUFF.silver)
 def lei(b):

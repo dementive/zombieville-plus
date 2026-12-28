@@ -184,8 +184,8 @@ def look(kind, tex=None):
     M = z.poses(); pick_ = np.linspace(0, len(M) - 1, 4).astype(int); Q = z.posed(None, M=M[pick_]); rows.append(np.concatenate([splat(q, z.n, col * 1.6, 40, 10) for q in Q], 1)); return np.concatenate(rows, 0)
 
 
-def atlas(kind, cell=256, side=4):
-    """All pictures of one body's things, 16 to a sheet, and every model with its place on it, small numbers and only what the game needs: packs/people/art/<kind>_things1.png ... and <kind>_<thing>.lua"""
+def atlas(kind, cell=256, side=2):
+    """All pictures of one body's things, 4 to a sheet (small pictures load without a hitch), and every model with its place on it, small numbers and only what the game needs: packs/people/art/<kind>_things1.png ... and <kind>_<thing>.lua"""
     import re
     out = ROOT / "mods/ZombievillePlus/packs/people/art"; low = kind.lower(); files = sorted((ROOT / "art/models").glob(f"people_*_{kind}.lua")); total = 0
     src = (ROOT / "art/model_src/people.py").read_text(encoding="utf-8"); names = set(re.findall(r'(\w+)=', "".join(src.split(d + " = dict(")[1].split(")")[0] + " " for d in ("HEADS", "FACES", "BODIES")))); files = [f for f in files if f.stem[7:-len(kind) - 1] in names]; n_ = side * side; sheets = [np.zeros((cell * side, cell * side, 3)) for _ in range(0, len(files), n_)]

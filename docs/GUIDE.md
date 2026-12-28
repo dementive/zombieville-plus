@@ -82,6 +82,11 @@ A crash during your test is yours: see the crash line in the report.
 Your final message is a short version of that report (under 300 words). It goes to the coordinator, who checks it against your files.
 
 ## Changes in the library while you work (newest first)
+- 2026-12-27 19:00 FIGURES NOBODY CONTROLS. In the first ~40 s of a mission two spare BP_PlayerCharacter_C stand at 0,0,0. Hurting one crashes the game (this could happen in
+  the version installed at 16:46). `danger.players()`, `nearest`, `strike` and `hurt` now leave them out. If you look for players yourself, use `danger.players()`, never
+  FindAllOf, or check `p.Controller:IsValid()`. Test: tests/core/nobody.lua.
+- 2026-12-27 17:12 THINGS HANGING ON A CREATURE: set `rec.creature.undress = function(h) ... end` and the library calls it once, right before it hides the body (blown up, shattered)
+  or puts it away for the next zombie. Detach your things there. `on_gone` is too late when the creature code sees the empty zombie first. Used by the pack people, so call an older function you find there.
 - 2026-12-27 16:25 SPEED ROUND. What it means for your code:
   - A MAP THAT IS TORN DOWN says so: `bus.on("map_gone", function(map) if map.def.id == "mine" then forget everything you hold of it end end)`. This is a must for every map
     pack. The town and all missions are ONE level, so "level" does not come between two maps, and `:IsValid()` can be true for a dead object whose address

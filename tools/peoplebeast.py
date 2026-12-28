@@ -115,12 +115,12 @@ if __name__ == "__main__":
             GROUP = lambda n: n.split("_")[0] if "_" in n else "example"; out = ROOT / "mods/ZombievillePlus/packs/people/art"; groups = {}; [f.unlink() for f in out.glob("b_*.lua")]; [f.unlink() for f in out.glob("b_*_things*.png")]
             for n, l in by.items(): groups.setdefault(GROUP(n), []).extend(l)
             for g, l in groups.items():
-                for s0 in range(0, len(l), 16):
-                    big = np.zeros((1024, 1024, 3))
-                    for q, k in enumerate(l[s0:s0 + 16]):
+                for s0 in range(0, len(l), 4):
+                    big = np.zeros((512, 512, 3))
+                    for q, k in enumerate(l[s0:s0 + 4]):
                         t = load(ROOT / f"art/models/{k}.png")
                         while len(t) > 256: t = half(t)
-                        x, y = q % 4, q // 4; big[y * 256:y * 256 + 256, x * 256:x * 256 + 256] = t; text = (ROOT / f"art/models/{k}.lua").read_text().replace("return {", f"return {{sheet={s0 // 16 + 1},part={PL[k] + 1},", 1); u, v = text.split("uv={", 1); uv, rest = v.split("}}", 1); w = (nums(uv).reshape(-1, 2).clip(.004, .996) + [x, y]) / 4
+                        x, y = q % 2, q // 2; big[y * 256:y * 256 + 256, x * 256:x * 256 + 256] = t; text = (ROOT / f"art/models/{k}.lua").read_text().replace("return {", f"return {{sheet={s0 // 4 + 1},part={PL[k] + 1},", 1); u, v = text.split("uv={", 1); uv, rest = v.split("}}", 1); w = (nums(uv).reshape(-1, 2).clip(.004, .996) + [x, y]) / 2
                         (out / f"b_{k[9:]}.lua").write_text(u + "uv={" + ",".join("{%.5g,%.5g}" % tuple(z) for z in w) + "}" + rest)
-                    save(big, out / f"b_{g}_things{s0 // 16 + 1}.png")
+                    save(big, out / f"b_{g}_things{s0 // 4 + 1}.png")
                 print(f"ATLAS {g}: {len(l)} things")

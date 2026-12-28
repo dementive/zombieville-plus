@@ -32,7 +32,7 @@ def propeller(s, c="red"):
     for k in (1, -1): o = blob(.070, (0, 0, 0), (.42, 1.55, .13), 2, 0); o.data.transform(Matrix.Translation((0, k * .098, .104)) @ Matrix.Rotation(k * .35, 4, "Y")); paint(o, "chitin", C["sky"] if k > 0 else C["orange"])
     paint(ball(.020, (0, 0, .106)), "chitin", C["cream"])
 def duck(s, c=None):
-    y = (.54, .27, .05); paint(blob(.092, (0, 0, .058), (1.25, .92, .78), 3, .02), "chitin", y); paint(blob(.064, (.055, 0, .150), (1, 1, .96), 3, .01), "chitin", y); paint(blob(.036, (-.108, 0, .098), (1, .8, .7), 2, .0), "chitin", y); o = blob(.032, (.118, 0, .142), (1.1, 1.2, .42), 2, 0); paint(o, "chitin", (.48, .11, .05))
+    y = (.56, .37, .07); paint(blob(.092, (0, 0, .058), (1.25, .92, .78), 3, .02), "chitin", y); paint(blob(.064, (.055, 0, .150), (1, 1, .96), 3, .01), "chitin", y); paint(blob(.036, (-.108, 0, .098), (1, .8, .7), 2, .0), "chitin", y); o = blob(.032, (.118, 0, .142), (1.1, 1.2, .42), 2, 0); paint(o, "chitin", (.48, .11, .05))
     for k in (1, -1): paint(ball(.012, (.098, k * .034, .168)), "chitin", (.08, .07, .09)); paint(blob(.050, (-.018, k * .076, .068), (1.2, .4, .7), 2, 0), "chitin", tuple(q * .88 for q in y))
 def umbrella(s, c="teal"):
     paint(cone(.008, .007, .20, (0, 0, .088), (0, 0, 0), 8), "wood", (.46, .34, .20)); n = 16; A = [[Vector((math.cos(i * math.tau / n) * r, math.sin(i * math.tau / n) * r, z + (.012 if i % 2 else 0) * (r > .06))) for i in range(n)] for r, z in ((.150, .118), (.105, .150), (.055, .178), (.0, .196))]; B = [[p - Vector((0, 0, .012)) for p in r] for r in A]; o = slab(A, B); paint(o, "silk", C[c], stripes=(C["cream"], 5.0)); paint(ball(.014, (0, 0, .200)), "chitin", C["red"])
@@ -73,16 +73,16 @@ def patch(s, c="brick", hit=None):
 LAID = (plaster, patch)
 # ------------------------------------------------------------------------------------------------ who may wear what, and where
 WHERE = {
- "area52_cactus": [(bow, "red", "front", 0, .70, 1.25), (plaster, None, "front", .16, 1.55, .9), (partyhat, "purple", "top", .02, .55, 1.1), (snail, "brown", "right", .02, .60, 1.0)],
+ "area52_cactus": [(bow, "red", "front", 0, .70, 1.25), (plaster, None, "front", .16, 1.55, .9), (partyhat, "purple", "top", .02, .0, 1.2), (snail, "brown", "right", .02, .60, 1.0)],
  "area52_cow": [(flower, "pink", "top", .12, .0, 1.0), (plaster, None, "left", .0, .82, 1.15), (butterfly, "blue", "back", .10, 1.05, 1.1), (patch, "orange", "right", .0, .72, 1.1)],
  "area52_coyote": [(bow, "pink", "top", .56, .23, .8), (plaster, None, "left", -.05, .74, .95), (butterfly, "teal", "top", -.40, .0, .9), (flower, "orange", "top", .56, -.22, .75)],
  "area52_grey": [(flower, "pink", "front", .05, 1.22, .8), (star, "silver", "front", .0, .54, .75), (plaster, None, "back", .06, .88, .9)],
- "area52_hazmat": [(duck, None, "top", -.03, .0, 1.15), (badge, "sky", "front", -.20, .72, .95), (flower, "red", "back", .02, 1.30, 1.0), (propeller, "red", "top", -.03, .0, 1.2)],
+ "area52_hazmat": [(badge, "sky", "front", -.20, .72, .95), (flower, "red", "back", .02, 1.30, 1.0), (propeller, "red", "top", -.03, .0, 1.2)],
  "area52_jockey": [(flower, "red", "front", .02, 1.60, .75), (plaster, None, "back", .08, .95, .95), (badge, "sky", "front", .0, .70, .8)],
  "beach_crab": [(umbrella, "teal", "top", -.08, .0, 1.2), (bow, "pink", "top", -.06, .0, 1.1), (plaster, None, "back", .05, .68, 1.0), (partyhat, "orange", "top", -.08, .0, 1.1)],
  "beach_floatie": [(duck, None, "top", .05, -.02, .95), (umbrella, "orange", "top", .04, -.02, 1.0), (star, "orange", "top", .36, .20, .8), (propeller, "blue", "top", .05, -.02, 1.0)],
  "beach_guard": [(flower, "orange", "front", .12, 1.45, .9), (star, "cream", "front", -.09, .92, .6), (bow, "blue", "top", .02, .0, 1.0)],
- "beach_surfer": [(flower, "pink", "top", .06, -.17, .9), (star, "orange", "top", .62, .0, .95), (patch, "brick", "top", -.62, .0, .95), (umbrella, "teal", "top", -.02, -.17, .95)],
+ "beach_surfer": [(flower, "pink", "top", .06, -.17, .9), (star, "orange", "top", .74, .0, .85), (patch, "brick", "top", -.62, .0, .95), (umbrella, "teal", "top", -.02, -.17, .95)],
  "beach_tourist": [(flower, "red", "front", .06, 1.90, .8), (badge, "sky", "front", .27, 1.0, .8), (plaster, None, "back", .08, 1.45, 1.0), (umbrella, "red", "top", .10, .0, .95)],
  "carnival_car": [(duck, None, "top", .52, .0, 1.0), (flower, "pink", "left", -.30, .50, 1.1), (plaster, None, "right", -.30, .50, 1.15), (bow, "blue", "back", .0, .52, 1.2)],
  "carnival_dog": [(bow, "blue", "top", -.10, .0, .95), (plaster, None, "left", .0, .42, .85), (partyhat, "teal", "top", .05, .0, .9), (flower, "orange", "back", .0, .82, .7)],
@@ -92,26 +92,26 @@ WHERE = {
  "carnival_strongman": [(bow, "pink", "back", .0, 1.60, .95), (plaster, None, "front", .20, 1.12, .95), (butterfly, "blue", "top", .06, .0, .9), (star, "silver", "back", .16, 1.02, .8)],
  "carnival_tiny": [(badge, "sky", "back", .0, .30, .7), (plaster, None, "back", .12, .58, .9), (flower, "red", "front", .02, .82, .55)],
  "freaks_baby": [(bow, "pink", "front", .0, 1.40, .75), (patch, "teal", "back", .0, .92, 1.0), (plaster, None, "right", .02, 1.22, .75), (star, "cream", "back", .0, 1.05, .8)],
- "freaks_couch": [(duck, None, "top", .22, .49, 1.0), (patch, "orange", "back", .18, 1.05, 1.3), (flower, "pink", "back", -.15, 1.10, 1.1), (snail, "brown", "top", .15, -.49, 1.0)],
+ "freaks_couch": [(butterfly, "blue", "top", .05, .49, 1.1), (patch, "orange", "back", .18, 1.05, 1.3), (flower, "pink", "back", -.15, 1.10, 1.1), (snail, "brown", "top", .15, -.49, 1.0)],
  "freaks_gnome": [(flower, "pink", "front", .02, .82, .62), (patch, "orange", "back", .0, .80, .8), (snail, "brown", "back", .02, .84, .72), (butterfly, "blue", "left", -.02, .80, .7)],
  "freaks_gnome2": [(flower, "orange", "front", .02, .82, .62), (patch, "brick", "back", .0, .80, .8), (mushroom, "red", "back", .0, .82, .6), (butterfly, "orange", "left", -.02, .80, .7)],
  "freaks_grill": [(bow, "red", "front", .0, .52, 1.05), (plaster, None, "back", .10, 1.02, 1.1), (flower, "pink", "back", -.12, 1.0, 1.1), (star, "silver", "front", .20, .62, .75)],
  "freaks_mailbox": [(duck, None, "top", -.18, .0, 1.1), (flower, "red", "left", .05, 1.02, 1.0), (snail, "brown", "top", -.16, .0, 1.1), (butterfly, "blue", "back", .0, 1.05, 1.1)],
  "freaks_mower": [(flower, "pink", "back", .0, .62, .95), (plaster, None, "top", .36, .0, .85), (duck, None, "top", .36, .02, .85)],
  "freaks_paperboy": [(flower, "red", "front", .24, 1.31, .65), (propeller, "red", "top", .03, .20, .95), (badge, "sky", "back", .12, .74, .75), (feather, "brick", "left", .02, 1.30, .8)],
- "freaks_vacuum": [(bow, "red", "front", .0, .64, .9), (plaster, None, "front", .12, 1.10, .75), (flower, "pink", "front", -.09, 1.12, .7), (duck, None, "top", .22, .0, .75)],
- "frost_boney": [(flower, "red", "front", .10, 1.50, .7), (badge, "sky", "front", .0, 1.51, .7), (plaster, None, "back", .06, 1.18, .95)],
+ "freaks_vacuum": [(bow, "red", "front", .0, .64, .9), (plaster, None, "front", .12, 1.10, .75), (flower, "pink", "front", -.09, 1.12, .7)],
+ "frost_boney": [(flower, "red", "left", .06, 1.48, .75), (badge, "sky", "front", .0, 1.51, .7), (plaster, None, "back", .06, 1.18, .95)],
  "frost_ginger": [(cherry, "red", "top", .02, -.02, .95), (bow, "pink", "back", .0, 1.10, 1.0), (plaster, None, "front", -.12, .55, .7), (star, "cream", "back", .0, .72, .95)],
  "frost_penguin": [(star, "silver", "front", .16, .58, .7), (plaster, None, "back", .06, .55, 1.0), (flower, "pink", "back", .08, .94, .8), (bow, "blue", "back", .0, .92, .8)],
  "frost_skier": [(flower, "pink", "back", .10, 1.32, .75), (star, "silver", "front", .10, .80, .55), (feather, "brick", "left", .14, 1.33, .85)],
- "frost_snowman": [(flower, "red", "front", .08, 1.44, .65), (feather, "brick", "left", .05, 1.44, .9), (plaster, None, "front", -.14, .40, 1.05), (bow, "pink", "back", .0, 1.10, 1.0)],
+ "frost_snowman": [(flower, "red", "front", .16, .86, .85), (star, "silver", "back", .06, .80, 1.0), (plaster, None, "front", -.14, .40, 1.05)],
  "graves_bog": [(mushroom, "red", "top", .10, .0, 1.15), (flower, "pink", "top", .12, .08, 1.0), (plaster, None, "front", .18, .95, .95), (snail, "brown", "top", .14, .0, 1.1)],
- "graves_bones": [(bow, "pink", "top", .02, .0, 1.05), (partyhat, "purple", "top", .0, .0, 1.1), (plaster, None, "back", .10, 1.38, 1.0), (propeller, "red", "top", .0, .0, 1.1)],
+ "graves_bones": [(bow, "pink", "left", -.03, 1.40, .72), (plaster, None, "back", .10, 1.38, 1.0), (propeller, "red", "top", .0, .0, 1.1)],
  "graves_coffin": [(flower, "red", "front", .0, .62, 1.25), (mushroom, "red", "back", .12, .60, 1.1), (snail, "brown", "back", -.05, .90, 1.2), (plaster, None, "front", .16, .92, 1.1)],
- "graves_ghost": [(bow, "pink", "back", .0, 1.12, 1.15), (partyhat, "orange", "top", .0, .0, 1.1), (patch, "brick", "back", .12, .75, 1.1), (flower, "red", "top", .10, .08, .95)],
+ "graves_ghost": [(bow, "pink", "back", .0, 1.12, 1.15), (butterfly, "orange", "top", -.03, .02, 1.05), (patch, "brick", "back", .12, .75, 1.1), (flower, "red", "top", .10, .08, .95)],
  "graves_hand": [(plaster, None, "back", .0, .34, .65), (flower, "pink", "left", -.22, .32, .7), (butterfly, "blue", "top", .16, .02, .75)],
  "graves_scarecrow": [(flower, "red", "front", .08, 1.44, .75), (feather, "brick", "left", .02, 1.44, .95), (patch, "teal", "back", .0, .62, 1.0), (butterfly, "blue", "back", .05, 1.44, .85)],
- "slime": [(mushroom, "red", "top", -.36, .0, 1.2), (duck, None, "top", -.36, .02, 1.15), (plaster, None, "front", -.26, .52, 1.15), (snail, "brown", "back", .05, .60, 1.2)],
+ "slime": [(mushroom, "red", "left", -.10, .42, 1.1), (flower, "pink", "right", -.30, .60, 1.0), (plaster, None, "front", -.26, .52, 1.15), (snail, "brown", "back", .05, .60, 1.2)],
  "spider": [(bow, "red", "back", .0, .58, 1.25), (plaster, None, "left", -.42, .60, 1.1), (flower, "pink", "right", -.42, .62, 1.05)],
 }
 MODELS, _B = {}, {}

@@ -26,7 +26,7 @@ It is written in Lua for [UE4SS](https://github.com/UE4SS-RE/RE-UE4SS). All mode
 | `market` | the Black Market: 13 gadgets, 12 trinkets, 2 pets, trophies | done |
 | `jobs` | the jobs board: 75 jobs, 17 challenges, a daily special | done |
 | `armor` | five sets of armor and a vendor in town | in progress, not switched on |
-| `people` | every zombie looks like its own person | in progress, not switched on |
+| `people` | every zombie and creature looks like its own person, some have names | done |
 
 `mods/ZombievillePlus/packs/packs.txt` decides which packs are loaded.
 

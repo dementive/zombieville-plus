@@ -15,98 +15,132 @@ pack.title = "Somebody's Neighbors"
 pack.about = "Every zombie is its own person. Some even dressed up."
 
 ---------------------------------------------------------------- who there is
--- outfits: the picture, and what belongs to it when the zombie comes "from work" (about one in three)
-local OUTFITS = {
-  Basic = {
-    chef = {head = {"chefhat"}, face = {"moustache"}}, hivis = {head = {"hardhat", "cone"}, face = {"moustache"}}, mail = {head = {"mailcap"}, body = {"schoolbag"}, face = {"glasses"}},
-    hawaiian = {head = {"sunhat", "visor"}, face = {"shades"}, body = {"camera", "fanny"}}, granny = {head = {"bun", "curlers"}, face = {"roundspecs"}}, biker = {head = {"bandana"}, face = {"moustache", "shades", "eyepatch"}},
-    team = {head = {"sweatband", "headphones"}, body = {"fanny"}}, varsity = {head = {"capback"}, body = {"backpack", "schoolbag"}}, scrubs = {head = {"nursecap"}, face = {"roundspecs"}}, suit = {head = {"party"}, face = {"glasses"}},
-    lumber = {head = {"beanie", "cap"}, face = {"moustache"}}, pyjamas = {head = {"showercap"}},
-  },
-}
-local THINGS = {
-  Basic = {head = {"cap", "capback", "beanie", "hardhat", "cowboy", "chefhat", "party", "mohawk", "bun", "curlers", "afro", "headphones", "propeller", "visor", "sweatband", "nursecap", "mailcap", "showercap", "sunhat", "cone", "bandana", "pigtails"},
-           face = {"glasses", "roundspecs", "shades", "moustache", "clownnose", "eyepatch"}, body = {"backpack", "schoolbag", "fanny", "camera"}},
-}
--- a whole head of hair only goes with the same hair underneath
-local GREY, BROWN = {granny = true, suit = true, hawaiian = true}, {hivis = true, scrubs = true, mail = true}
-local HAIR = {bun = GREY, curlers = GREY, afro = BROWN, pigtails = BROWN}
-local BONE = {head = "Head", face = "Head", body = "UpperChest", fanny = "Hips"}
+local D = assert(loadfile(pack.path .. "/who.lua"))()
+local OUTFITS, THINGS, HAIR, BONE, CHANCE, STAYS = D.outfits, D.things, D.hair, D.bone, D.chance, D.stays
 local KIND = {[0] = "Basic", "Fast", "Slow", "Boomer", "Spitter"}
-local JOB, HEAD, FACE, BODY = .34, .66, .34, .24        -- how often: a matching set; else something on the head, in the face, on the body
-local BUILD = .06                                       -- up to this much bigger or smaller
+local JOB = .34                                         -- how often a matching set
+local BUILD, BEAST_BUILD = .06, .045                    -- up to this much bigger or smaller
+local THING = .7                                        -- how often one of our own creatures has something small on it
 
-local M = {wearers = {}, kinds = {}, on = true, spent = 0, dressed = 0, slowest = 0}
+local M = {wearers = {}, kinds = {}, beasts = {}, groups = {}, on = true, spent = 0, dressed = 0, slowest = 0}
 pack.people = M
-local holder, keeper, queue, flying, clock = nil, nil, {}, {}, 0
+local holder, queue, flying, clock = nil, {}, {}, 0
 
 ---------------------------------------------------------------- loading, a little at a time
+local krl = StaticFindObject("/Script/Engine.Default__KismetRenderingLibrary")
+local function picture(name) local t = krl:ImportFileAsTexture2D(UEHelpers.GetPlayer(), pack.art(name)) return t:IsValid() and t or error("no picture " .. name) end
 local function part()
   local c = holder:AddComponentByClass(PMC, true, IDENT, false)
   c:SetCollisionEnabled(0)
   return c
 end
-local function load_kind(kind)
+-- a group is what comes and goes together: everybody's clothes, or the natives of one map. Its keeper wears every picture, or the engine throws it away.
+local function new_group() local G = {slots = 0, sheets = {}, things = {}, keeper = part()} G.keeper:SetVisibility(false, false) return G end
+local function keep(G, mat) G.keeper:SetMaterial(G.slots, mat) G.slots = G.slots + 1 return mat end
+local function sheet(G, name) G.sheets[name] = G.sheets[name] or keep(G, A.material(holder, picture(name))) return G.sheets[name] end   -- the picture for 16 things
+local function thing(G, file, sheets, done, copies)     -- the four bites it takes to make one, and one more for every copy
+  local raw, m
+  local bites = {
+    function() raw = (loadfile(pack.art(file .. ".lua")) or error("no model " .. file))() end,
+    function() sheet(G, sheets .. raw.sheet .. ".png") end,
+    function()
+      m = {v = {}, n = {}, uv = {}, t = raw.t, sheet = raw.sheet, part = raw.part}
+      local x, y, h = 0, 0, 0
+      for i, q in ipairs(raw.v) do m.v[i] = {X = q[1], Y = q[2], Z = q[3]} x, y, h = x + q[1], y + q[2], h + q[3] end
+      for i, q in ipairs(raw.n) do m.n[i] = {X = q[1], Y = q[2], Z = q[3]} end
+      for i, q in ipairs(raw.uv) do m.uv[i] = {X = q[1], Y = q[2]} end
+      m.mid = {x / #raw.v, y / #raw.v, h / #raw.v} raw = nil
+    end,
+    function()
+      local c = part()
+      c:CreateMeshSection_LinearColor(0, m.v, m.t, m.n, m.uv, {}, {}, {}, {}, {}, false, false)
+      c:SetMaterial(0, sheet(G, sheets .. m.sheet .. ".png")) c:SetVisibility(false, false)
+      local e = {c = c, last = -rnd(), mid = m.mid, part = m.part}
+      G.things[#G.things+1] = e
+      done(e)
+    end}
+  for _ = 2, copies or 1 do bites[#bites+1] = bites[4] end
+  return bites
+end
+local function line_up(G, skins, things)                -- pictures and things take turns, so that even the first minute is a mix
+  for i = #things, 2, -1 do local j = rnd(i) things[i], things[j] = things[j], things[i] end
+  local list, a, b = {}, 1, 1
+  while a <= #skins or b <= #things do
+    if a <= #skins then list[#list+1] = skins[a] a = a + 1 end
+    for _ = 1, 3 do if b <= #things then list[#list+1] = things[b] b = b + 1 end end
+  end
+  for _, s in ipairs(list) do s.group = G end
+  return list
+end
+local function load_kind(G, kind)
   local K, low = {skins = {}, head = {}, face = {}, body = {}, frames = {}, pairs = {}}, kind:lower()
   M.kinds[kind] = K
   local ok, p = pcall(dofile, pack.art(low .. "_pairs.lua"))
   if ok then K.pairs = p end
-  local names = {}
+  local names, skins, things = {}, {}, {}
   for n in pairs(OUTFITS[kind]) do names[#names+1] = n end
   table.sort(names)
-  local steps = {}
-  for i, n in ipairs(names) do steps[#steps+1] = {function()
-    local t = A.texture(pack.art(low .. "_" .. n .. ".png")) or error("no picture " .. n)
-    keeper:SetMaterial(M.slots, A.material(holder, t)) M.slots = M.slots + 1       -- the engine throws away pictures that nobody wears
+  for i, n in ipairs(names) do skins[i] = {function()
+    local t = picture(low .. "_" .. n .. ".png")
+    keep(G, A.material(holder, t))
     K.skins[#K.skins+1] = {name = n, tex = t, job = OUTFITS[kind][n], used = 0, last = -rnd()}
   end} end
-  local mats = {}
-  local function sheet(i)                                -- the picture for 16 things
-    if not mats[i] then mats[i] = A.material(holder, A.texture(pack.art(low .. "_things" .. i .. ".png"))) keeper:SetMaterial(M.slots, mats[i]) M.slots = M.slots + 1 end
-    return mats[i]
-  end
   for _, where in ipairs({"head", "face", "body"}) do for _, n in ipairs(THINGS[kind][where]) do
-    local raw, m
-    steps[#steps+1] = {
-      function() raw = (loadfile(pack.art(low .. "_" .. n .. ".lua")) or error("no model " .. n))() end,
-      function() sheet(raw.sheet) end,
-      function()
-        m = {v = {}, n = {}, uv = {}, t = raw.t, sheet = raw.sheet}
-        local x, y, h = 0, 0, 0
-        for i, q in ipairs(raw.v) do m.v[i] = {X = q[1], Y = q[2], Z = q[3]} x, y, h = x + q[1], y + q[2], h + q[3] end
-        for i, q in ipairs(raw.n) do m.n[i] = {X = q[1], Y = q[2], Z = q[3]} end
-        for i, q in ipairs(raw.uv) do m.uv[i] = {X = q[1], Y = q[2]} end
-        m.mid = {x / #raw.v, y / #raw.v, h / #raw.v} raw = nil
-      end,
-      function()
-        local c = part()
-        c:CreateMeshSection_LinearColor(0, m.v, m.t, m.n, m.uv, {}, {}, {}, {}, {}, false, false)
-        c:SetMaterial(0, sheet(m.sheet)) c:SetVisibility(false, false)
-        local e = {name = n, c = c, where = where, bone = BONE[n] or BONE[where], last = -rnd(), mid = m.mid} m = nil
-        K[where][#K[where]+1] = e K[where][n] = e
-      end}
+    things[#things+1] = thing(G, low .. "_" .. n, low .. "_things", function(e)
+      e.name, e.where, e.bone = n, where, BONE[n] or BONE[where]
+      K[where][#K[where]+1] = e K[where][n] = e
+    end)
   end end
-  -- pictures and things take turns, so that even the first minute is a mix
-  local list = {}
-  for i = #steps, #names + 2, -1 do do local j = rnd(#names + 1, i) steps[i], steps[j] = steps[j], steps[i] end end
-  local a, b = 1, #names + 1
-  while a <= #names or b <= #steps do
-    if a <= #names then list[#list+1] = steps[a] a = a + 1 end
-    for _ = 1, 3 do if b <= #steps then list[#list+1] = steps[b] b = b + 1 end end
-  end
-  for _, s in ipairs(list) do for _, f in ipairs(s) do queue[#queue+1] = f end end
+  return line_up(G, skins, things)
+end
+local PARTS = {"bow", "flower", "star", "badge", "partyhat", "propeller", "duck", "umbrella", "mushroom", "snail", "cherry", "feather", "butterfly", "plaster", "patch"}
+local COPIES = {frost_penguin = 3, graves_hand = 3, carnival_tiny = 3}      -- these come in groups: more of the same small things, on other colours
+local function load_beasts(id)                          -- our own creatures of one pack
+  local G, skins, things, names = new_group(), {}, {}, {}
+  M.groups[id] = G
+  for n in pairs(D.beasts[id]) do if n ~= "map" and Z.types[n] then names[#names+1] = n end end
+  table.sort(names)
+  local function file(n) local f = D.beasts[id][n] return "b_" .. (f ~= "" and f or n) .. "_" end
+  for i = 1, 4 do for _, n in ipairs(names) do
+    M.beasts[n] = M.beasts[n] or {looks = {{i = 0, used = 0, last = -rnd()}}, things = {}, worn = {}}      -- 0: as it always looked
+    local K = M.beasts[n]
+    skins[#skins+1] = {function()
+      local t = picture(file(n) .. i .. ".png")
+      keep(G, A.material(holder, t))
+      K.looks[#K.looks+1] = {i = i, tex = t, used = 0, last = -rnd()}
+    end}
+  end end
+  for _, n in ipairs(names) do for _, w in ipairs(PARTS) do
+    local f = io.open(pack.art(file(n) .. w .. ".lua"), "r")
+    if f then f:close() things[#things+1] = thing(G, file(n) .. w, "b_" .. id .. "_things", function(e) e.name = w table.insert(M.beasts[n].things, e) end, COPIES[n]) end
+  end end
+  return line_up(G, skins, things)
+end
+local function send(lists, front)                       -- into the queue, the lists taking turns
+  local all, i, more = {}, 1, true
+  while more do more = false for _, l in ipairs(lists) do if l[i] then more = true for _, f in ipairs(l[i]) do all[#all+1] = {f, l[i].group} end end end i = i + 1 end
+  if front then for _, q in ipairs(queue) do all[#all+1] = q end queue = all else for _, q in ipairs(all) do queue[#queue+1] = q end end
+end
+local function map_people(map)
+  if not (holder and holder:IsValid()) then return end
+  for id, l in pairs(D.beasts) do if l.map == map.def.id and not M.groups[id] then send({load_beasts(id)}, true) end end
 end
 local function prepare()
   if holder and holder:IsValid() then return end
   holder = UEHelpers.GetWorld():SpawnActor(StaticFindObject("/Script/Engine.CameraActor"), {X=0,Y=0,Z=-9000}, {Pitch=0,Yaw=0,Roll=0})
-  M.slots, queue, M.kinds = 0, {}, {}
-  keeper = part() keeper:SetVisibility(false, false)
-  for _, k in ipairs({"Basic", "Fast", "Slow", "Boomer", "Spitter"}) do if OUTFITS[k] then load_kind(k) end end
+  queue, M.kinds, M.beasts, M.groups = {}, {}, {}, {}
+  local G, l = new_group(), {}
+  for _, k in ipairs({"Basic", "Fast", "Slow", "Boomer", "Spitter"}) do l[#l+1] = load_kind(G, k) end
+  send(l) send({load_beasts("freaks"), load_beasts("example")})
+  local live = zcore.maps.live
+  if live and live.ready then map_people(live) end
 end
 function M.loaded() return holder ~= nil and #queue == 0 end
 local function work()                                   -- one small bite
-  local f = table.remove(queue, 1)
-  if not f then return end
+  local q
+  repeat q = table.remove(queue, 1) until not q or not q[2].gone       -- its map may be gone already
+  if not q then return end
+  local f = q[1]
   local t = os.clock()
   B.guard(nil, "people loading", f)
   t = os.clock() - t
@@ -115,17 +149,21 @@ local function work()                                   -- one small bite
 end
 
 ---------------------------------------------------------------- choosing somebody
+local function taken(e)                                  -- every body has its own cap, but only one cap walks around
+  if e.by or e.flying then return true end
+  if e.where then for _, K in pairs(M.kinds) do local o = K[e.where][e.name] if o and o.by then return true end end end
+end
 local function free(list, names, ok)                    -- a thing nobody wears now, rather one that was not seen for a while
   local fit = {}
   for _, e in ipairs(names or list) do
     if names then e = list[e] end
-    if e and not e.by and not e.flying and (not ok or ok(e)) then fit[#fit+1] = e end
+    if e and not taken(e) and (not ok or ok(e)) then fit[#fit+1] = e end
   end
   if #fit == 0 then return nil end
   table.sort(fit, function(a, b) return a.last < b.last end)
   return fit[rnd(math.max(1, floor(#fit * .6 + .5)))]
 end
-local function choose(K)
+local function choose(K, chance)
   local least, fit = math.huge, {}
   for _, s in ipairs(K.skins) do if s.used < least then least = s.used end end
   for _, s in ipairs(K.skins) do if s.used == least then fit[#fit+1] = s end end
@@ -144,12 +182,12 @@ local function choose(K)
     local f, b = s.job.face, s.job.body
     if alone and head then f, b = nil, nil end
     if f and (not b or rnd() < .5) then face = free(K.face, f, function(e) return not bad[e.name] end) elseif b then body = free(K.body, b) end
-    p.job = head and s.name or nil
+    p.job = (head or not s.job.head and (face or body)) and s.name or nil
   else
-    head = rnd() < HEAD and free(K.head, nil, suits) or nil
+    head = rnd() < chance[1] and free(K.head, nil, suits) or nil
     local bad = head and K.pairs[head.name] or {}
-    face = not (alone and head) and rnd() < FACE and free(K.face, nil, function(e) return not bad[e.name] end) or nil
-    body = not (head and face) and not (alone and (head or face)) and rnd() < BODY and free(K.body) or nil
+    face = not (alone and head) and rnd() < chance[2] and free(K.face, nil, function(e) return not bad[e.name] end) or nil
+    body = not (head and face) and not (alone and (head or face)) and rnd() < chance[3] and free(K.body) or nil
   end
   if s.used > 0 and not (head or face or body) then     -- the same shirt is already walking around: this one needs something
     head = free(K.head, nil, suits) face = not head and free(K.face) or nil body = not head and not face and free(K.body) or nil
@@ -185,17 +223,20 @@ function M.undress(z, a)
   for _, e in ipairs(p.things) do if e.by == a then park(e) end end
   if z:IsValid() then
     if p.old and p.old:IsValid() then z.myDMI:SetTextureParameterValue(MAIN, p.old) end
-    z.Mesh:SetRelativeScale3D({X = 1, Y = 1, Z = 1})
+    local k = p.plain or 1
+    z.Mesh:SetRelativeScale3D({X = k, Y = k, Z = k})
   end
 end
 local originals = {}                                     -- the game's own picture of each kind, asked once
-function M.dress(z, a)
+function M.dress(z, a, rec)                             -- rec: one of our own types that uses the game's body (the one with the tinfoil hat): new clothes, but nothing near what it wears already
   a = a or z:GetAddress()
   local kind = KIND[z.ZombieType]
   local K = kind and M.kinds[kind]
   if not K or #K.skins == 0 then return end
-  local p = choose(K)
+  local p = choose(K, CHANCE[kind])
   if not p then return end
+  if rec and rec.def.wear then for i = #p.things, 1, -1 do if p.things[i].where ~= "body" then table.remove(p.things, i) end end end
+  if rec then rec.skin, p.own = p.skin.tex, true end    -- its corpse wears it too
   local old = originals[kind]
   if not (old and old:IsValid()) then old = z.myDMI:K2_GetTextureParameterValue(MAIN) originals[kind] = old end
   p.old, p.z, p.kind, p.address = old, z, kind, a
@@ -203,7 +244,9 @@ function M.dress(z, a)
   p.skin.used, p.skin.last = p.skin.used + 1, clock
   M.wearers[a] = p
   z.myDMI:SetTextureParameterValue(MAIN, p.skin.tex)
-  local mesh, s = z.Mesh, p.size
+  local mesh = z.Mesh
+  p.plain = mesh.RelativeScale3D.X
+  local s = p.size * p.plain
   mesh:SetRelativeScale3D({X = s, Y = s, Z = s})
   local through = mesh.bRenderCustomDepth
   for _, e in ipairs(p.things) do
@@ -227,6 +270,7 @@ end
 local function throw(e, ground)
   local c = e.c
   if not c:IsValid() then return end
+  if e.on == false then return park(e) end                -- its part was not there to see
   local t = c:K2_GetComponentToWorld()
   local q, p, s = t.Rotation, t.Translation, t.Scale3D.X
   c:K2_DetachFromComponent(1, 1, 1, false)
@@ -266,6 +310,7 @@ end
 
 ---------------------------------------------------------------- who that was
 -- Now and then a kill says a name: about one in twelve, never two within eight seconds, never in a boss fight or while another message is on the screen.
+-- Our own creatures say nothing: they never had a name.
 local W = assert(loadfile(pack.path .. "/names.lua"))()
 M.rare, M.gap, M.said = 1 / 12, 8, 0
 local told, quiet = {}, 0
@@ -299,9 +344,10 @@ B.on("mission", function() told, quiet = {}, B.now + 4 end)
 H.on("/Script/Exodus.ZombieCharacter:Spawn", nil, function(self)
   local t = os.clock()
   local z = self:get()
+  if Z.record(z) then return end                        -- one of ours: see "spawn" below
   local a = z:GetAddress()
   M.undress(z, a)
-  if M.on and holder and holder:IsValid() and not Z.record(z) and not z.IsMiniBoss then
+  if M.on and holder and holder:IsValid() and not z.IsMiniBoss then
     if M.dress(z, a) then
       t = os.clock() - t
       M.spent, M.dressed, M.slowest = M.spent + t, M.dressed + 1, math.max(M.slowest, t)
@@ -313,36 +359,132 @@ Z.look_of = function(z)
   local p = M.wearers[z:GetAddress()]
   return p and {skin = p.skin.tex, def = {scale = p.size}} or nil
 end
-B.on("kill", function(rec)
-  if not rec.vanilla then return end
-  local z = rec.z
-  local a = z:GetAddress()
-  local p = M.wearers[a]
-  if not p or p.dead then return end
+local function dies(p, quietly)                         -- one of the game's own
+  local z = p.z
   p.dead = true
   p.skin.used = p.skin.used - 1                         -- the body lies there for a while: somebody new may wear this already
   local q = z:K2_GetActorLocation()
   local ground = q.Z - z.CapsuleComponent:GetScaledCapsuleHalfHeight()
-  say(p, q)
-  for _, e in ipairs(p.things) do if zcore.fx.amount > 0 then throw(e, ground) else park(e) end end
+  for _, e in ipairs(p.things) do if zcore.fx.amount > 0 and not quietly then throw(e, ground) else park(e) end end
+  return q
+end
+
+---------------------------------------------------------------- our own creatures: other colours, and something small that hangs on one of their parts
+local function let_go(h, fly_off)                        -- the thing leaves the body
+  local e = h.people.thing
+  if not e or e.by ~= h then return end
+  h.people.thing = nil
+  if fly_off and not STAYS[e.name] and zcore.fx.amount > 0 and h.z:IsValid() then
+    throw(e, h.z:K2_GetActorLocation().Z - h.z.CapsuleComponent:GetScaledCapsuleHalfHeight())
+  else park(e) end
+end
+local function leaves(p) p.dead = true p.look.used, p.worn[p.key] = p.look.used - 1, p.worn[p.key] - 1 end
+local function undress(h)                               -- the library calls this before it hides the body or puts it away for the next one
+  local p = h.people
+  if not p then return end
+  let_go(h, h.dying)
+  if not p.dead then leaves(p) end
+  M.dressed_beasts[h] = nil
+end
+M.dressed_beasts = {}
+function M.dress_beast(rec)
+  local K, h = M.beasts[rec.type], rec.creature
+  if not K or not h or h.people or rec.boss then return end
+  local small, names = {{}}, {}                         -- nothing, or one of each small thing that nobody wears now
+  for _, e in ipairs(K.things) do if not names[e.name] and not taken(e) then names[e.name] = true small[#small+1] = {e = e} end end
+  local want, best, s, e = rnd() < THING, math.huge, nil, nil
+  for _, l in ipairs(K.looks) do for _, t in ipairs(small) do       -- first: nobody alive looks like that. Then: a colour few wear, and one that was not seen for a while
+    local cost = (K.worn[l.i .. (t.e and t.e.name or "")] or 0) * 1000 + l.used * 10 + ((t.e ~= nil) ~= want and 4 or 0)
+      + 3 / (1 + clock - l.last) + (t.e and 2 / (1 + clock - t.e.last) or 0) + rnd() * 1.5
+    if cost < best then best, s, e = cost, l, t.e end
+  end end
+  clock = clock + 1
+  local key = s.i .. (e and e.name or "")
+  s.used, s.last, K.worn[key] = s.used + 1, clock, (K.worn[key] or 0) + 1
+  h.people, h.undress = {look = s, thing = e, key = key, worn = K.worn, rec = rec}, undress
+  h.scale = h.scale * (1 + (rnd() * 2 - 1) * BEAST_BUILD)
+  M.dressed_beasts[h] = rec
+  if s.tex then h.mat:SetTextureParameterValue(MAIN, s.tex) end
+  if e then
+    e.by, e.last = h, clock
+    e.c:K2_AttachToComponent(h.parts[e.part], FName("None"), 2, 2, 2, false)
+    e.c:K2_SetRelativeTransform(IDENT, false, {}, false)
+    local mesh = rec.z.Mesh
+    local through = mesh.bRenderCustomDepth
+    if through ~= e.through then e.through = through e.c:SetRenderCustomDepth(through) if through then e.c:SetCustomDepthStencilValue(mesh.CustomDepthStencilValue) end end
+    e.on = true
+    e.c:SetVisibility(true, false)
+  end
+end
+B.on("spawn", function(rec)
+  if not rec.creature then
+    M.undress(rec.z, rec.address)
+    if M.on and not rec.skin and not rec.boss and not rec.z.IsMiniBoss and holder and holder:IsValid() then M.dress(rec.z, rec.address, rec) end
+    return
+  end
+  if not (M.on and holder and holder:IsValid()) then return end
+  local t = os.clock()
+  M.dress_beast(rec)
+  t = os.clock() - t
+  M.spent_beasts, M.count_beasts, M.slowest_beast = (M.spent_beasts or 0) + t, (M.count_beasts or 0) + 1, math.max(M.slowest_beast or 0, t)
+end)
+B.on("kill", function(rec, style)
+  if rec.creature then
+    local h = rec.creature
+    if not h.people or h.people.dead then return end
+    leaves(h.people)
+    local e = h.people.thing
+    if e and (not STAYS[e.name] or style == "burn" or style == "energy" or style == "freeze") then let_go(h, true) end      -- a plaster does not burn, melt or freeze with the body
+  else
+    local p = M.wearers[rec.z:GetAddress()]
+    if p and not p.dead then local q = dies(p) if rec.vanilla then say(p, q) end end
+  end
+end)
+B.on("map_built", map_people)
+function M.load(id) map_people({def = {id = id}}) end      -- the natives of a map without the map (tests, pictures)
+B.on("map_gone", function(map)                          -- the natives of that map are not needed any more: their things and pictures go
+  for id, l in pairs(D.beasts) do local G = M.groups[id] if G and l.map == map.def.id then
+    for h, rec in pairs(M.dressed_beasts) do if D.beasts[id][rec.type] then if h.people.thing then let_go(h) end h.undress, M.dressed_beasts[h] = nil, nil end end
+    G.gone, M.groups[id] = true, nil
+    for _, e in ipairs(G.things) do e.by, e.flying = nil, nil if e.c:IsValid() then e.c:K2_DestroyComponent(e.c) end end
+    if G.keeper:IsValid() then G.keeper:K2_DestroyComponent(G.keeper) end
+    for n in pairs(l) do M.beasts[n] = nil end
+    for i = #flying, 1, -1 do if not flying[i].flying then table.remove(flying, i) end end
+  end end
 end)
 
 B.on("ready", function() B.guard(nil, "people prepare", prepare) end)
 if B.ready then prepare() end
 B.on("tick", function(dt)
   if #flying > 0 then fly(dt) end
-  if #queue > 0 and (B.in_town and B.frame % 2 == 0 or B.frame % 8 == 0) then work() end
+  if #queue > 0 and (M.hurry or B.in_town and B.frame % 2 == 0 or B.frame % 8 == 0) then work() end
 end)
+local function follow(h, rec)                            -- a creature that hides one of its parts (a ghost that fades, a snowman without a head) hides what hangs there too
+  local e = h.people and h.people.thing
+  local c = e and e.by == h and h.parts[e.part]
+  if not c or not c:IsValid() or not e.c:IsValid() then return end
+  local on = c:IsVisible() and not rec.data.thin
+  if on ~= e.on then e.on = on e.c:SetVisibility(on, false) end
+end
 local wait = 0
 B.on("tick", function(dt)                                -- who went back to the pool gives everything back (three times a second)
   wait = wait + dt
   if wait < .33 then return end
   wait = 0
-  for a, p in pairs(M.wearers) do if not p.z:IsValid() or p.z.ZombieState == 0 then M.undress(p.z, a) end end
+  for h, rec in pairs(M.dressed_beasts) do follow(h, rec) end
+  for a, p in pairs(M.wearers) do
+    local state = p.z:IsValid() and p.z.ZombieState or 0
+    if state == 0 then M.undress(p.z, a)
+    elseif state == 3 and not p.dead then                -- died without a shot: a Boomer that blew itself up, or one that was too far away and the game took it back
+      local me = UEHelpers.GetPlayer()
+      dies(p, not (me:IsValid() and p.z:GetDistanceTo(me) < 1500))
+    end
+  end
 end)
-B.on("level", function() M.wearers, M.kinds, queue, flying, holder, keeper, originals = {}, {}, {}, {}, nil, nil, {} end)
+B.on("level", function() M.wearers, M.kinds, M.beasts, M.groups, M.dressed_beasts, queue, flying, holder, originals = {}, {}, {}, {}, {}, {}, {}, nil, {} end)
 B.on("stop", function()
   for a, p in pairs(M.wearers) do M.undress(p.z, a) end
+  for h in pairs(M.dressed_beasts) do if h.mat:IsValid() and h.people.look.tex then h.mat:SetTextureParameterValue(MAIN, A.texture(h.d.png)) end h.undress = nil undress(h) end
   Z.look_of = nil
   if holder and holder:IsValid() then holder:K2_DestroyActor() end
 end)

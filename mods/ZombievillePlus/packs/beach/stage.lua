@@ -194,7 +194,7 @@ local men, seen2, asked2 = {}, -1, -9
 local list = {}
 function S.people()
   if B.now - asked2 > 1 then asked2 = B.now men = FindAllOf("BP_PlayerCharacter_C") or {} end
-  if seen2 ~= B.frame then seen2 = B.frame list = {} for _, p in ipairs(men) do if p:IsValid() and not p.IsDead then local l = p:K2_GetActorLocation() list[#list+1] = {a = p, X = l.X, Y = l.Y, Z = l.Z} end end end
+  if seen2 ~= B.frame then seen2 = B.frame list = {} for _, p in ipairs(men) do if p:IsValid() and not p.IsDead and p.Controller:IsValid() then local l = p:K2_GetActorLocation() list[#list+1] = {a = p, X = l.X, Y = l.Y, Z = l.Z} end end end
   return list
 end
 local me, me_at, mine, me_asked = nil, -1, nil, -9

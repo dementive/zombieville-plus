@@ -1,0 +1,25 @@
+-- The game leaves player figures nobody controls in the middle of the map for the first half minute of a mission. Hurting one crashes the
+-- game, so the library must not see them: not as a target, not in a blast. --mode null --start mission
+local D, ghost
+step(function() local r = zc_load({"example", "beach"}) check(next(r.failed) == nil, "packs load") D = zcore.danger god(true) end)
+step(function()
+  local p = player() local l = p:K2_GetActorLocation()
+  ghost = UEHelpers.GetWorld():SpawnActor(p:GetClass(), {X = l.X + 900, Y = l.Y, Z = l.Z + 200}, {Pitch = 0, Yaw = 0, Roll = 0})
+  check(ghost and ghost:IsValid() and not ghost.Controller:IsValid(), "a figure nobody controls stands there")
+end)
+wait(1)
+step(function()
+  local at = ghost:K2_GetActorLocation()
+  equal(#D.players(), 1, "one player")
+  check(D.nearest(at):GetAddress() == player():GetAddress(), "the nearest player is the real one")
+  equal(D.strike({at = at, radius = 250}, {damage = 5}), 0, "a blast there hits nobody")
+  equal(D.hurt(ghost, 5, {}), false, "hurting it directly does nothing")
+  D.zone({at = at, radius = 200, secs = 1.5, damage = 10}) D.lob({from = player():K2_GetActorLocation(), to = at, secs = .6, damage = 5})
+end)
+wait(2.5)
+step(function()
+  local p = player() god(false) p.CurrentHealth = p.MaxHealth
+  check(D.hurt(p, 5, {}), "the real player is still hurt") check(p.CurrentHealth < p.MaxHealth, "and loses health", p.CurrentHealth)
+  ghost:K2_DestroyActor()
+  local e = {} for k, c in pairs(bus.errors) do e[#e+1] = k .. " x" .. c end equal(table.concat(e, "; "), "", "no errors")
+end)

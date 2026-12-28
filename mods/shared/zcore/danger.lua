@@ -65,11 +65,14 @@ function D.wall(at, yaw, dist)
 end
 
 ---------------------------------------------------------------- players
+-- The game leaves figures nobody controls in the middle of the map for the first half minute of a mission, and hurting one crashes it.
+-- somebody(p): a real player, here or on another PC (whose controller only the host knows).
 local list, listed = {}, -9
+local function somebody(p) return p.Controller:IsValid() or p.PlayerState:IsValid() end
 function D.players()
   if abs(B.now - listed) > .5 then listed, list = B.now, FindAllOf("BP_PlayerCharacter_C") or {} end
   local out = {}
-  for _, p in ipairs(list) do if p:IsValid() and not p.IsDead then out[#out+1] = p end end
+  for _, p in ipairs(list) do if p:IsValid() and not p.IsDead and somebody(p) then out[#out+1] = p end end
   return out
 end
 function D.nearest(at)
@@ -85,7 +88,7 @@ local last_hurt, calm = {}, -1
 function D.grace(secs) calm = max(calm, B.now + secs) end
 function D.hurt(p, damage, o)
   o = o or {}
-  if not (p and p:IsValid()) or p.IsDead or B.now < calm then return false end
+  if not (p and p:IsValid()) or p.IsDead or B.now < calm or not p.Controller:IsValid() then return false end
   local key = p:GetAddress()
   if not o.dot then
     if B.now - (last_hurt[key] or -9) < D.COOLDOWN and B.now >= last_hurt[key] then return false end

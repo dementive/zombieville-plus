@@ -20,7 +20,7 @@ local function crowd(n, near_, far)
   end
   return made
 end
-step(function() local r = zc_load({"people"}) check(next(r.failed) == nil, "pack loads", next(r.failed) and select(2, next(r.failed))) M = r.loaded.people.people end)
+step(function() local r = zc_load({"people"}) check(next(r.failed) == nil, "pack loads", next(r.failed) and select(2, next(r.failed))) M = r.loaded.people.people M.hurry = true end)
 wait_for(function() return bus.in_mission end, 8, "the mission")
 step(function() zc_quiet(true) zc_guns(false) god(true) start = player():K2_GetActorLocation() note("mesh scale", FindFirstOf("ZombieCharacter").Mesh.RelativeScale3D.X) end)
 wait_for(function() return M.loaded() end, 90, "everything loaded")
