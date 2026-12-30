@@ -363,10 +363,13 @@ local function release(e)
   local m = e.z.CharacterMovement
   m.MaxAcceleration, m.GroundFriction, m.BrakingDecelerationWalking = h.acc, h.grip, h.brake
   if not (h.rec and h.rec.gone) then e.z.AttackRange = h.reach end
-  e.z.TurnSpeed = e.turn or 60
+  e.z.TurnSpeed = h.turn
   if h.moved then body(e, 0, 0, 0) end
 end
 function G.free(e) release(e) end
+local function list_held(e) for _, o in ipairs(G.held) do if o == e then return end end G.held[#G.held+1] = e end
+-- is anybody holding this zombie? (`a` is its address)
+function G.holding(a) for _, e in ipairs(G.held) do if e.hold and e.a == a then return true end end return false end
 local function fall(e, h, dt)
   h.fall = (h.fall or 0) - 1500 * dt
   h.lift = h.lift + h.fall * dt
@@ -377,13 +380,19 @@ end
 function G.hold(e, secs, fn)
   if e.boss or not G.alive(e) or not G.host() then return false end
   local h = e.hold
+  if not h then                                           -- somebody may hold this zombie through another table: take that hold over,
+    for _, o in ipairs(G.held) do                         -- or the zeros we set would be remembered as its normal legs and it would stay frozen
+      if o ~= e and o.a == e.a and o.hold then h, o.hold, e.mesh = o.hold, nil, o.mesh or e.mesh e.hold = h list_held(e) break end
+    end
+  end
   if not h then
     local m = e.z.CharacterMovement
-    h = {acc = m.MaxAcceleration, grip = m.GroundFriction, brake = m.BrakingDecelerationWalking, reach = e.z.AttackRange, rec = e.rec, vx = 0, vy = 0, lift = 0, roll = 0, pitch = 0}
+    local turn = e.z.TurnSpeed > 0 and e.z.TurnSpeed or (e.turn or 0) > 0 and e.turn or 60
+    h = {acc = m.MaxAcceleration, grip = m.GroundFriction, brake = m.BrakingDecelerationWalking, reach = e.z.AttackRange, turn = turn, rec = e.rec, vx = 0, vy = 0, lift = 0, roll = 0, pitch = 0}
     m.MaxAcceleration, m.GroundFriction, m.BrakingDecelerationWalking = 0, 0, 0
     e.z.AttackRange, e.z.TurnSpeed = 0, 0
     e.hold = h
-    G.held[#G.held+1] = e
+    list_held(e)
   end
   h.till, h.fn, h.t, h.fall = B.now + secs, fn, 0, nil
   return true
@@ -475,8 +484,13 @@ local loops = {}
 function G.loop(name, at, volume, pitch)
   local s, p = sound(name), UEHelpers.GetPlayer()
   local h = {}
-  if s and p:IsValid() then h.c = GS:SpawnSoundAtLocation(p, s, at, {Pitch = 0, Yaw = 0, Roll = 0}, volume or 1, pitch or 1, 0, nil, nil, true) end
-  function h.stop() if h.c and h.c:IsValid() then h.c:FadeOut(.25, 0, 0) end h.c = nil end
+  -- not destroyed by itself when it ends (the last argument): a sound that is over and gone would leave us holding a dead object
+  if s and p:IsValid() then h.c = GS:SpawnSoundAtLocation(p, s, at, {Pitch = 0, Yaw = 0, Roll = 0}, volume or 1, pitch or 1, 0, nil, nil, false) end
+  function h.stop()
+    local c = h.c
+    h.c = nil
+    if c and c:IsValid() then c:FadeOut(.25, 0, 0) B.after(.5, function() if c:IsValid() then c:K2_DestroyComponent(c) end end) end
+  end
   loops[#loops+1] = h
   return h
 end

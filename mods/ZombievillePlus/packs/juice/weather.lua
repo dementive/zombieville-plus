@@ -96,7 +96,7 @@ local function make_volume(f)                             -- one volume, made in
   local i = #f + 1
   -- spread evenly: the golden ratio in two directions, the third at random
   f[i] = {c = c, m = mat, u = (i * .618034) % 1 * (FRONT - BACK), v = (i * .754877) % 1 * 2 * SIDE, w = rnd() * (d.top - d.low), fall = d.fall[1] + rnd() * (d.fall[2] - d.fall[1]), t = rnd() * 9, a = -1, fresh = true}
-  if not d.edge then mat:SetVectorParameterValue(m[3], color_of(d, d.alpha or 1)) end
+  mat:SetVectorParameterValue(m[3], color_of(d, d.edge and 0 or d.alpha or 1))     -- the soft-edged ones come in from nothing
 end
 local function clear_air()
   for _, f in ipairs(fields) do for _, e in ipairs(f) do if e.c:IsValid() then e.c:K2_DestroyComponent(e.c) end end end

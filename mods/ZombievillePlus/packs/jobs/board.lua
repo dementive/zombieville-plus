@@ -107,7 +107,10 @@ function B.challenges()
   for _, id in ipairs(M.mod_list) do
     local d = M.mods[id]
     local on = M.is_on(id)
-    local flip = function(_, m) M.switch(id, not on) m.refresh(nil, B.line()) end
+    local flip = function(_, m)
+      if forced[id] then m.say("Stays on for " .. forced[id], ui.PURPLE) return end      -- a job needs it: the switch would only change what happens after
+      M.switch(id, not on) m.refresh(nil, B.line())
+    end
     rows[#rows+1] = {label = d.name, icon = d.icon, detail = d.text, on = on or forced[id] ~= nil, pick = flip, turn = flip, action = on and "Switch off" or "Switch on",
       facts = {{"Extra cash", string.format("+%d%%", math.floor(d.bonus * 100 + .5)), ui.GREEN}, {"Next flight pays", string.format("x%.1f", M.multiplier(M.wanted())), ui.GOLD}, forced[id] and {"Needed for", forced[id], ui.PURPLE} or nil}}
   end

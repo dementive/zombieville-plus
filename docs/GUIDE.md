@@ -49,7 +49,9 @@ If a run says "never picked up" or the game crashed while starting (before the t
 ## Lua rules that prevent crashes
 - NEVER call :GetFName(), :GetClass(), :GetFullName() or anything else on an object that may be empty: the whole game crashes, even inside
   pcall. Check `x and x:IsValid()` first. Always, for everything the engine hands you.
-- Never use coroutines. Never keep engine objects across a map or level change without checking IsValid.
+- Never use coroutines.
+- Never keep engine objects across a map or level change. Checking IsValid is NOT enough: it stays true for some destroyed mesh components, and
+  touching one ends the game. Drop what you hold yourself, in `bus.on("level", ...)` and, for map things, `bus.on("map_gone", ...)`.
 - Everything runs on the game thread every frame: no FindAllOf in a tick handler (it is slow); cache, or do it every half second.
 - Without graphics (null mode) effects and some components are nil. Check before using what fx.play returns.
 - Use bus.on / bus.every / bus.after and hooks.on, never RegisterHook, LoopAsync or ExecuteWithDelay in pack code.
@@ -58,6 +60,7 @@ If a run says "never picked up" or the game crashed while starting (before the t
 - Text in the game: short, funny, simple American English.
 
 ## Things that changed in the library, and what they mean for a pack (newest first)
+- 2026-12-30 FAIR ATTACKS. Health is precious and the game itself has no ranged enemies, so: ask `danger.turn(at, seconds)` before every attack aimed at a player (two at a time, never from off screen). After a warning stops following, leave 0.45 s plus the walk out of it (600 a second). A hit zone is never wider than what is painted. `danger.hurt` now takes at most a fifth of the player's health and waits 1 s between hits. Check with `tests/packs/fair.lua` (add your enemy to its list).
 - 2026-12-27 19:00 FIGURES NOBODY CONTROLS. In the first ~40 s of a mission two spare BP_PlayerCharacter_C stand at 0,0,0. Hurting one crashes the game. `danger.players()`, `nearest`, `strike` and `hurt` now leave them out. If you look for players yourself, use `danger.players()`, never
   FindAllOf, or check `p.Controller:IsValid()`. Test: tests/core/nobody.lua.
 - 2026-12-27 17:12 THINGS HANGING ON A CREATURE: set `rec.creature.undress = function(h) ... end` and the library calls it once, right before it hides the body (blown up, shattered)

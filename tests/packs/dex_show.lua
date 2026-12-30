@@ -1,0 +1,18 @@
+-- Pictures and films of the shared parts: the Chrono Rifle and Uncle Dex's table.
+--   python tools/ztest.py run tests/packs/dex_show.lua --mode hidden --start mission --timeout 300
+assert(loadfile(ZMOD .. "/tests/dex_kit.lua", "t", _ENV))()
+dex_start()
+step(function() dex_gun("chrono") end)
+wait(1.5)
+step(function()
+  local p = player()
+  look(p:K2_GetActorLocation(), {dist = 420, yaw = p:K2_GetActorRotation().Yaw + 200, pitch = 30, fov = 32})
+  hud(false)
+end)
+wait(1)
+shot("chrono_in_hand")
+step(function() look_normal() hud(true) end)
+wait(.5)
+shot("chrono_hud")
+dex_film("chrono", "chrono", 5, {n = 9, dist = 650, settle = 4, shots = 2, gap = 1.8})
+step(function() check(next(zcore.bus.errors) == nil, "no errors", next(zcore.bus.errors)) end)

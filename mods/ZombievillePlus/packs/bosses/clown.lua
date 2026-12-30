@@ -47,7 +47,7 @@ bosses.define("bosses_clown", {
     {name = "honk", max = 520, weight = 3, cool = 5, run = function(f)
       local function blast(t0, wide)
         local yaw
-        f.at(t0, function() f.play("honk") yaw = f.aim(.1) f.warn({at = f.pos(), yaw = yaw, radius = 560, degrees = wide}, .78, {damage = 1.6, push = 1500, done = function()
+        f.at(t0, function() f.play("honk") yaw = f.aim(.1) f.warn({at = f.pos(), yaw = yaw, radius = 560, degrees = wide}, .92, {damage = 1.6, push = 1500, done = function()
           honk(f, 1.4, .7) zcore.camera.shake(.8, .4)
           for a = -2, 2 do local r = math.rad(yaw + a * wide / 5.5) for k = 1, 3 do fx.burst(f.ahead(60, 0, 100), {preset = nil, shape = NOTES.shape, colors = NOTES.colors, glow = 2, size = NOTES.size, gravity = 0, life = NOTES.life, count = 1, speed = {350 * k, 420 * k}, dir = {X = math.cos(r), Y = math.sin(r), Z = .1}, spread = .15}) end end
         end}) end)

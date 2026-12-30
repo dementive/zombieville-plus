@@ -7,6 +7,8 @@ local L = part("layout.lua", zcore)
 zcore.maps.define("carnevil", {
   name = "The Carnevil", blurb = "Shoot the bullseyes, stand on the stars, mind the train.",
   icon = pack.art("map/icon.png"), folder = pack.art("map"), turn = 0, margin = 4,
+  -- nothing is buried or put down on the floor that turns: it would carry you off while you dig
+  spot_ok = function(x, y) local c = zcore.maps.at(L.center[1], L.center[2]) return (x - c.X) ^ 2 + (y - c.Y) ^ 2 > (L.disc * 500 + 130) ^ 2 end,
   grid = L.grid, arrive = L.arrive, crates = L.crates, props = L.props, surfaces = L.surfaces, barriers = L.barriers,
   flight = {tiles = 15.6, hold = 2, secs = 3.2},
   look = {rain = false,

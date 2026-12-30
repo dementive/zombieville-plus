@@ -77,6 +77,7 @@ local function timer(s, fn, again)
   assert(type(s) == "number" and type(fn) == "function", "timer(seconds, function)")
   local h = {at = B.now + s, fn = fn, again = again and math.max(s, 0) or nil, owner = B.owner or "core"}
   h.off = function() h.dead = true end
+  h.stays = not B.level_seen or nil                -- made while the packs were loading: nobody would ever start it again, so it outlives levels
   timers[#timers+1] = h
   return h
 end
@@ -93,13 +94,18 @@ local function pools_ready(g)
   return true
 end
 local circle
+local function level_over()                         -- timers belong to the level they were made in
+  local keep = {}
+  for _, h in ipairs(timers) do if h.stays and not h.dead then keep[#keep+1] = h end end
+  timers = keep
+end
 local function guest(p)                        -- in somebody else's game: there is no game mode on this machine
   local w = UEHelpers.GetWorld()
   if not (w and w:IsValid()) or p:GetClass():GetFName():ToString() ~= "BP_PlayerCharacter_C" then return false end
   local key = w:GetAddress()
   if key ~= world_key then
     world_key, B.guest, B.in_town, B.in_mission, last_diff, was_dead, circle = key, true, false, false, nil, false, nil
-    if B.level_seen then timers = {} end
+    if B.level_seen then level_over() end
     B.level_seen, B.ready = true, false
     B.log("guest in somebody else's game: only camera, settings and shops are on")
     B.emit("level")
@@ -126,7 +132,7 @@ local function watch(p)
   local key = g:GetAddress()
   if key ~= world_key then
     world_key, B.in_town, B.in_mission, last_diff, was_dead = key, false, false, nil, false
-    if B.level_seen then timers = {} end -- timers belong to the level they were made in
+    if B.level_seen then level_over() end
     B.level_seen, B.ready = true, false
     B.emit("level")
   end
@@ -142,7 +148,8 @@ local function watch(p)
     if not B.in_mission and g.SpawningEnabled then B.in_mission = true B.emit("mission") end
     if B.in_mission and g.DifficultyLevel ~= last_diff then last_diff = g.DifficultyLevel B.emit("difficulty", last_diff) end
   end
-  if p.IsDead ~= was_dead then was_dead = p.IsDead if was_dead then B.emit("player_died") end end
+  local dead = p.IsDead and not (B.hold_death and B.hold_death(p))  -- a pack may say this is not a death yet (couch: a downed player)
+  if dead ~= was_dead then was_dead = dead if was_dead then B.emit("player_died") end end
   return true
 end
 
@@ -160,13 +167,20 @@ function B.step(dt)
   B.emit("tick", dt)
 end
 
+local seen_body, seen_clock = nil, 0
 function B.start()
   if B.loop then return end
   B.loop = LoopInGameThreadAfterFrames(1, function()
     B.guard(nil, "main loop", function()
       local p = UEHelpers.GetPlayer()
       if not (p and p:IsValid()) then return end
-      if B.frame % 6 == 0 or not probe then probe = watch(p) end
+      -- A new level must be noticed BEFORE anything runs on it: whatever is left from the old one is freed memory, and touching it ends
+      -- the game. A level's clock starts again from zero, and it gives the player a new body; either one means "look right now".
+      local body, clock = p:GetAddress(), GS:GetTimeSeconds(p)
+      local again = clock < seen_clock
+      if again then world_key = nil end                 -- the new game mode may sit where the old one did
+      if again or body ~= seen_body or B.frame % 6 == 0 or not probe then probe = watch(p) end
+      seen_body, seen_clock = body, clock
       local t = os.clock()
       B.emit("frame", math.min(.1, t - (B.clock or t)))
       B.clock = t

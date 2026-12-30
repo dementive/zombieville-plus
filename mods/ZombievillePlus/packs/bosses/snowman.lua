@@ -56,7 +56,7 @@ bosses.define("bosses_snowman", {
       f.play("slam")
       local yaw = f.aim()
       f.during(0, .45, function() f.turn(420, yaw) end)
-      f.at(.3, function() local at = f.ahead(165) f.warn({at = at, radius = 270}, .63, {damage = 3, push = 900, done = function() f.boom(at, 2) snow(at, 20) end}) end)
+      f.at(.3, function() local at = f.ahead(165) f.warn({at = at, radius = 270}, .95, {damage = 3, push = 900, done = function() f.boom(at, 2) snow(at, 20) end}) end)
       icicles(f, 1.0, 2 + 2 * f.phase)
       return 2.4
     end},
@@ -105,6 +105,6 @@ bosses.define("bosses_snowman", {
   on_phase = function(f) icicles(f, f.t, 3 + f.phase) end,
   on_die = function(f)
     f.during(.6, 2.6, function() if zcore.bus.frame % 6 == 0 then fx.burst(f.ahead(math.random(-120, 120), math.random(-120, 120), 60), {shape = "drop", colors = {{.45,.65,.85}, {.7,.85,.95}}, count = 3, size = {14, 26}, speed = {80, 240}, gravity = 900}) end end)
-    f.at(1.6, function() f.zone{at = f.pos(), radius = 260, secs = 8, color = {.22, .36, .50}} end)
+    f.at(1.6, function() f.zone{at = f.pos(), radius = 260, secs = 3.9, color = {.22, .36, .50}} end)   -- melts away before the fight is cleared up
   end,
 })

@@ -195,6 +195,8 @@ end
 
 ---------------------------------------------------------------- toasts and banners
 local toasts, waiting = {}, {}
+local boss                                             -- the boss's life bar while there is one: messages make room for it
+local function top_of(i) return (boss and 132 or 90) + (i - 1) * 116 end
 local later = {} -- real-time timers, so messages also go away while paused
 local function after(s, fn) later[#later+1] = {left = s, fn = fn} end
 local function show_toast(e)
@@ -212,12 +214,12 @@ local function show_toast(e)
   U.box(g, {w = W, h = 104, edge = o.color or U.ORANGE, radius = 20})
   g.title, g.sub, U.last_toast = a, b, g
   toasts[#toasts+1] = g
-  U.tween(g, {y = 90 + (#toasts - 1) * 116, ease = "back"}, .35)
+  U.tween(g, {y = top_of(#toasts), ease = "back"}, .35)
   after(o.seconds or 4, function()
     U.tween(g, {y = -130}, .3, function()
       g.remove()
       for i = #toasts, 1, -1 do if toasts[i] == g then table.remove(toasts, i) end end
-      for i, t in ipairs(toasts) do U.tween(t, {y = 90 + (i - 1) * 116}, .25) end
+      for i, t in ipairs(toasts) do U.tween(t, {y = top_of(i)}, .25) end
       if #waiting > 0 then show_toast(table.remove(waiting, 1)) end
     end)
   end)
@@ -272,13 +274,13 @@ function U.untrack(id, finished)
   after(finished and 1.2 or 0, function() U.tween(j.g, {x = 480}, .3, j.g.remove) lay_out() end)
 end
 
-local boss
 function U.boss(name, f)
   if not name then if boss then boss.g.remove() boss = nil end return end
   if not boss or not boss.g.ok() then
     boss = {g = U.group({y = 24, w = 760, h = 84, anchor = "top", z = 20})}
     boss.name = U.text(boss.g, name, {x = 380, y = 0, size = 30, color = U.GOLD, align = "center"})
     boss.bar = U.bar(boss.g, {x = 0, y = 46, w = 760, h = 30, color = U.RED})
+    for i, t in ipairs(toasts) do U.tween(t, {y = top_of(i)}, .25) end
   end
   boss.name.set(name) boss.bar.set(f)
 end
@@ -301,7 +303,9 @@ function U.pop(where, text, o)
   local at = {X = p.X, Y = p.Y, Z = p.Z + (o.up or 90)}
   local x, y = U.screen(at)
   if not x then return end
+  if o.key then for i = #pops, 1, -1 do if pops[i].key == o.key then pops[i].remove() table.remove(pops, i) end end end     -- the newer words take the older ones' place
   local t = U.text(nil, text, {x = x, y = y, size = o.size or 24, color = o.color or U.GOLD, middle = true})
+  t.key = o.key
   pops[#pops+1] = t
   t.at = at -- it belongs to a place in the world: when the camera moves, it stays there
   t.scale(.4)
@@ -328,7 +332,7 @@ function U.step(dt)
     if e.left <= 0 then table.remove(later, i) B.guard(e, "ui timer", e.fn) end
   end
   step_tweens(dt)
-  if U.open_menu then U.open_menu.step() end
+  if U.open_menu then U.open_menu.step(dt) end
 end
 function U.clear()
   if U.open_menu then U.open_menu.close() end

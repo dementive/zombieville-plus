@@ -39,8 +39,9 @@ bus.on("town", function()
   end
   local d = stands.defs.armor
   if not (d.actor and d.actor:IsValid()) then return end
-  form, form_rank = {}, nil
+  undress()                                                   -- every time home: off with last time's, or the sets pile up in each other
   dress_form()
+  armor.undress(M.granny or {})
   if d.person and d.person:IsValid() then M.granny = armor.dress(d.person, 1, {mesh = d.person.SkeletalMeshComponent, skin = GRANNY}) end
 end)
 local greeted

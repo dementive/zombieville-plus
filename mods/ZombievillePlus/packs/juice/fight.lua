@@ -93,10 +93,9 @@ end
 local function vec(a) local v = a:get() return {X = v.X, Y = v.Y, Z = v.Z} end
 local function listen(w)
   local cls = w:GetClass()
-  local key = cls:GetAddress()
-  if F.seen[key] then return end
-  F.seen[key] = true
   local path, enum = cls:GetFullName():match("%S+$"), w.MyEnum
+  if F.seen[path] then return end                       -- once a session: a hook stays when the level is loaded again
+  F.seen[path] = true
   local kind, big = KIND[enum] or "bullet", BIG[enum]
   local function has(f) local o = StaticFindObject(path .. ":" .. f) return o and o:IsValid() end
   local owner = bus.owner bus.owner = "juice"
@@ -245,8 +244,8 @@ bus.on("kill", function(rec, style)
     elseif style == "energy" then J.splat({X = p.X, Y = p.Y, Z = foot}, {shape = "cracks", color = {.03, .05, .07}, size = 170, life = 10, wet = .3}) end
   end
   if big then F.big_kill(p, foot)
-  elseif crowd == 4 then J.shake(.7, .3) F.stop_time(.12, .12)
-  elseif crowd == 8 then J.shake(1.2, .4) end
+  elseif crowd == 4 then J.shake(.35, .2)            -- no slow motion for a crowd: in a horde it came over and over and felt like stutter
+  elseif crowd == 8 then J.shake(.7, .3) end
 end)
 -- a boss goes down: the biggest moment of all
 function F.big_kill(p, foot)
@@ -330,9 +329,10 @@ bus.on("tick", function(dt)
   end
   step_feet(dt)
 end)
-bus.on("level", function() F.seen, feet, usual = {}, {}, nil end)
+bus.on("level", function() feet, usual = {}, nil end)
 -- have the usual pieces ready before the first shot, a few a frame, while the player is still in town
 local warmed
+bus.on("level", function() warmed = nil end)             -- a new level has empty pools again
 bus.on("ready", function()
   if warmed or not fx.warm then return end
   warmed = true

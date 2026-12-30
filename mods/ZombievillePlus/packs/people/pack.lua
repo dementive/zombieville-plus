@@ -417,8 +417,8 @@ function M.dress_beast(rec)
   end
 end
 B.on("spawn", function(rec)
+  M.undress(rec.z, rec.address)                        -- the body was somebody else a moment ago, whatever it is now
   if not rec.creature then
-    M.undress(rec.z, rec.address)
     if M.on and not rec.skin and not rec.boss and not rec.z.IsMiniBoss and holder and holder:IsValid() then M.dress(rec.z, rec.address, rec) end
     return
   end

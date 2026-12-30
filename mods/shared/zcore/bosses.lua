@@ -186,7 +186,7 @@ local function new_fight(d, level)
       end
       for _, p in ipairs(D.players()) do
         local l, a = p:K2_GetActorLocation(), p:GetAddress()
-        if not hit[a] and (l.X - f.x) ^ 2 + (l.Y - f.y) ^ 2 < ((o.width or r * 2) / 2 + 30) ^ 2 then
+        if not hit[a] and (l.X - f.x) ^ 2 + (l.Y - f.y) ^ 2 < ((o.width or r * 2) / 2 + 12) ^ 2 then
           hit[a] = true
           D.hurt(p, f.power(o.damage or 3), {by = f.rec, push = o.push or 900, from = {X = f.x - cos(rad(yaw)) * 60, Y = f.y - sin(rad(yaw)) * 60}})
           if o.on_hit then o.on_hit(f, p) end
@@ -249,7 +249,7 @@ local function show_bar(f)
 end
 local function hit(f, lost)
   if not f.max or f.state == "dying" then return end
-  if f.state == "arrive" or f.shield or f.next_phase then
+  if f.state == "arrive" or f.shield or f.next_phase and f.state ~= "stun" then     -- a dizzy boss takes everything: that is the prize
     if B.now - (f.no_at or -9) > .8 then f.no_at = B.now U.pop(f.ahead(0, 0, f.def.size[2] * .8), "BLOCKED", {size = 24, color = U.GREY}) end
     return
   end
@@ -260,9 +260,13 @@ local function hit(f, lost)
   lost = lost * (f.weak and 1.5 or 1)
   local full = min(lost, f.budget)
   f.budget = f.budget - full
+  local was = f.hp
   f.hp = f.hp - full - (lost - full) * .2
   local stop = f.def.phases[f.phase]
-  if stop and f.hp <= f.max * stop then f.hp = f.max * stop f.next_phase = true end
+  if stop and f.state ~= "stun" and f.hp <= f.max * stop then
+    if was > f.max * stop then f.hp = f.max * stop end       -- only held at the mark when this hit crosses it: the bar never goes back up
+    f.next_phase = true
+  end
 end
 
 ---------------------------------------------------------------- the course of a fight
@@ -270,7 +274,7 @@ local function thin_out(f, on) -- fewer ordinary zombies while a boss is here (a
   local g = UEHelpers.GetGameModeBase()
   if not g:IsValid() then return end
   if not on then
-    if f.spawning_off then g.SpawningEnabled = true f.spawning_off = nil end
+    if f.spawning_off then if B.in_mission then g.SpawningEnabled = true end f.spawning_off = nil end   -- never back on in town
     if f.range then g.ZombieDespawnRange = f.range f.range = nil end
     return
   end
@@ -376,7 +380,7 @@ local function next_phase(f)
   f.next_phase = nil
   f.phase = f.phase + 1
   f.last = f.phase > #f.def.phases
-  f.haste = 1 + .13 * (f.phase - 1)
+  f.haste = 1 + .07 * (f.phase - 1)
   local h = f.rec.creature
   h.rate = f.haste
   D.clear(f)
@@ -449,7 +453,8 @@ end
 
 -- Nobody stands inside a boss (bullets that start in there hit nothing): it shoves people out gently, or steps back itself.
 local function shove(f, dt)
-  if (f.up or 0) > 0 then return end
+  local up = f.up or 0
+  if up > 0 or up < -100 then return end            -- in the air or under the ground it is in nobody's way
   for _, p in ipairs(D.players()) do
     local l, q = p:K2_GetActorLocation(), f.pos()
     local x, y = l.X - q.X, l.Y - q.Y
@@ -521,7 +526,10 @@ local function tick(dt)
     if f.next_phase then next_phase(f) else walk(f) end
   else
     f.run_timeline(dt)
-    if f.t >= f.len then if f.next_phase then next_phase(f) else f.chase() end end
+    if f.t >= f.len then
+      local stop = f.def.phases[f.phase]                       -- beaten past the mark while it was dizzy: now it gets angry
+      if f.next_phase or f.state == "stun" and stop and f.hp <= f.max * stop then next_phase(f) else f.chase() end
+    end
   end
 end
 
@@ -673,7 +681,7 @@ B.on("tick", function(dt)
   if B.now < M.next_at + 40 then -- one of the game's own bosses is here: wait for it to be dealt with
     for _, z in ipairs(FindAllOf("ZombieCharacter") or {}) do if z.ZombieState == 2 and z.IsMiniBoss then return end end
   end
-  local id = M.choose()
+  local id = M.soon or M.choose()                    -- the one that was made ready
   M.soon = nil
   if id then M.summon(id) else M.next_at = B.now + 20 end
 end, "bosses")

@@ -222,7 +222,10 @@ local function step_pads(dt)
       if t.on >= t.wait then t.on = 0 t.who(nil, who) end
     else
       t.on = max(0, t.on - dt * 3)
-      if ready and t.zombies then local l = near(t.at.X, t.at.Y, t.r) if l[1] then t.who(l[1], nil) end end
+      if ready and t.zombies then for _, c in ipairs(near(t.at.X, t.at.Y, t.r)) do   -- bosses are too big for this ride
+        local rec = zombies.record(c.z)
+        if not c.z.IsMiniBoss and not (rec and (rec.boss or rec.def.on_kill)) then t.who(c, nil) break end
+      end end
     end
     local down = who and -5 or 0
     if down ~= t.down then t.down = down putw(t.base, t.at.X, t.at.Y, t.at.Z + down, 0) end

@@ -74,6 +74,8 @@ local function carry_menu(id)
   end}
 end
 local function paid(price) S.spent = S.spent + price save.soon() deal("nod") end
+-- in somebody else's game these do nothing: better not to take the money
+local function host_only(l) if not gear.host() then for _, e in ipairs(l) do e.locked = "Only the host can use this" end end return l end
 function M.buy_gadget(id)                                  -- also upgrades; the money is already paid
   local d, l = M.gadgets[id], M.level(id)
   paid(l == 0 and d.price or d.up[l] or 0)
@@ -101,7 +103,7 @@ local function gadget_items()
       pick = lv > 0 and not next_price and function() carry_menu(id) end or nil, note = nil,
       alt = lv > 0 and next_price and function() carry_menu(id) end or nil, alt_action = "Carry"}
   end
-  return l
+  return host_only(l)
 end
 local function trinket_items()
   local l = {}
@@ -150,7 +152,7 @@ local function glory_items()
     l[#l+1] = {label = t.name, icon = M.icon(t.icon), detail = t.text, facts = {{"Trophy", "Stands in town"}, {"Progress", n .. " / " .. t.need[2], n >= t.need[2] and ui.GREEN or ui.WHITE}}, price = not own and n >= t.need[2] and t.price or nil, owned = own and "IN TOWN" or nil,
       locked = not own and n < t.need[2] and t.need[3] .. ". Then it costs " .. money.text(t.price) or nil, action = "Put it up", buy = function(_, m) paid(t.price) m.close() M.buy_trophy(t.id) end}
   end
-  return l
+  return host_only(l)
 end
 M.items = {gadgets = gadget_items, trinkets = trinket_items, pets = pet_items, glory = glory_items}
 local WORDS = {"No refunds. No questions. No receipts.", "If anybody asks, you were never here.", "Everything works. Do not ask how.", "Cash only. Brains also accepted."}

@@ -211,11 +211,11 @@ function L.jobs(def, map, origin, lift)
       quad({a2[1], a2[2], lift - 3}, {b2[1], b2[2], lift - 3}, {b2[1], b2[2], top}, {a2[1], a2[2], top}, na, nb, .65, .95)
     end
     local rows, per = floor((y1 - y0) / S), 25
-    for first = 0, rows - 1, per do out[#out+1] = function()
-      local g, kg = mesh(), mesh()
-      local nx = floor((x1 - x0) / S)
-      local prev
-      for j = first, min(rows, first + per) do
+    for first = 0, rows - 1, per do
+    local nx, last, g, kg, prev = floor((x1 - x0) / S), min(rows, first + per)
+    for top_row = first, last, 4 do out[#out+1] = function()     -- one mesh per 25 rows, worked out 4 rows at a time: a whole one at once froze the game for up to half a second
+      if top_row == first then g, kg, prev = mesh(), mesh(), nil end
+      for j = top_row, min(last, top_row + 3) do
         local line, y = {}, y0 + j * S
         for i = 0, nx do line[i] = e.cut(x0 + i * S, y) end
         if prev then
@@ -248,8 +248,9 @@ function L.jobs(def, map, origin, lift)
         end
         prev = line
       end
-      send(g, s.texture) if k then send(kg, ktex) end
+      if top_row + 4 > last then send(g, s.texture) if k then send(kg, ktex) end g, kg, prev = nil, nil, nil end
     end end
+    end
   end
   return out
 end

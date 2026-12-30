@@ -435,6 +435,28 @@ end
 function M.clear_line(a, b)
   return not hit({X = a.X, Y = a.Y, Z = 45}, {X = b.X, Y = b.Y, Z = 45}) and not hit({X = a.X, Y = a.Y, Z = 95}, {X = b.X, Y = b.Y, Z = 95})
 end
+-- A map with invisible walls: is the place (in tiles) inside them, a step away from the wall? Nothing may be put where nobody can walk.
+local function within(line, c, r, margin)
+  local inside, n = false, #line
+  for i = 1, n do
+    local a, b = line[i], line[i % n + 1]
+    local ax, ay, dx, dy = a[1], a[2], b[1] - a[1], b[2] - a[2]
+    if (ay > r) ~= (b[2] > r) and c < ax + (r - ay) / dy * dx then inside = not inside end
+    local len = dx * dx + dy * dy
+    local t = len > 0 and max(0, min(1, ((c - ax) * dx + (r - ay) * dy) / len)) or 0
+    if (c - ax - dx * t) ^ 2 + (r - ay - dy * t) ^ 2 < margin * margin then return false end
+  end
+  return inside
+end
+function M.inside(x, y, margin)                              -- the same for a place in the world; true on maps without such walls
+  local maps = lib("maps")
+  local def = maps.here() ~= "old" and maps.live and maps.live.def
+  local line = def and def.barriers and def.barriers[1]
+  if not line then return true end
+  local a, ox, oy = -math.rad(def.turn), x - maps.origin.X, y - maps.origin.Y
+  local u, v = ox * cos(a) - oy * sin(a), ox * sin(a) + oy * cos(a)
+  return within(line, v / maps.TILE + (def.w + 1) / 2, (def.h + 1) / 2 - u / maps.TILE, margin or .3)
+end
 function M.spot(o)
   o = o or {}
   local from, lo, hi, clear = o.from or my_pos(), o.min or 500, o.max or 1400, o.clear or 70
@@ -449,10 +471,15 @@ function M.spot(o)
   end
   if maps.here() ~= "old" and live then
     local def = live.def
+    local line = def.barriers and def.barriers[1]
     for _ = 1, 90 do
       local c, r = 1 + rnd() * (def.w - 1), 1 + rnd() * (def.h - 1)
       local k = maps.cell(def, floor(c + .5), floor(r + .5))
-      if ("#=PE._,"):find(k, 1, true) then local w = maps.at(c, r) local q = good(w.X, w.Y) if q then return q end end
+      -- inside the walls; a map with ground of its own (the beach) has no tiles, its walls are all there is to go by
+      if line and within(line, c, r, .3) and (k == " " or ("#=PE._,"):find(k, 1, true)) or not line and ("#=PE._,"):find(k, 1, true) then
+        local w = maps.at(c, r)
+        if not def.spot_ok or def.spot_ok(w.X, w.Y) then local q = good(w.X, w.Y) if q then return q end end
+      end
     end
   else
     if hi <= 1100 then for _ = 1, 24 do                                     -- near: anywhere with nothing in between
@@ -475,7 +502,7 @@ function M.spot(o)
     for _ = 1, min(#all, 40) do local e = table.remove(all, rnd(#all)) local q = good(e[1], e[2]) if q then return q end end
   end
   if not o.last then return M.spot{from = from, min = lo * .5, max = hi * 1.5 + 200, clear = 40, last = true} end
-  for _ = 1, 40 do local a = rnd() * 6.283 local x, y = from.X + cos(a) * 320, from.Y + sin(a) * 320 local z = M.ground(x, y) if z then return {X = x, Y = y, Z = z} end end
+  for _ = 1, 40 do local a = rnd() * 6.283 local x, y = from.X + cos(a) * 320, from.Y + sin(a) * 320 local z = M.inside(x, y) and M.ground(x, y) if z then return {X = x, Y = y, Z = z} end end
   return {X = from.X, Y = from.Y, Z = 0}
 end
 
@@ -953,7 +980,13 @@ M.kind("target", {
   end})
 
 -- press F: a real photo of what is in front of the player
-M.kind("photo", {label = function() return "Press F to take a photo" end,
+local function photo_key()                                   -- the button the player actually has: rebound, or on a gamepad
+  local I = lib("input")
+  local pad = I.device() == "gamepad"
+  for _, k in ipairs(I.keys("job_action")) do if (k:find("^Gamepad_") ~= nil) == pad then return I.name(k) end end
+  return "F"
+end
+M.kind("photo", {label = function() return "Press " .. photo_key() .. " to take a photo" end,
   start = function(job, g) if g.bring then job.data.wait = g.after or 20 end end,
   tick = function(job, g, dt)
     local d = job.data
@@ -963,7 +996,7 @@ M.kind("photo", {label = function() return "Press F to take a photo" end,
         local q = M.spot{min = 600, max = 850, clear = 80}
         d.rec = lib("zombies").spawn(g.bring, {X = q.X, Y = q.Y, Z = q.Z + 60})
         d.wait = 2
-        if d.rec then lib("ui").toast(g.name or "There it is!", "Get close and press F. Smile!", {icon = M.icon(job.def), seconds = 5}) M.point("job_" .. job.id, function() return d.rec and not d.rec.gone and d.rec.z:IsValid() and d.rec.pos() or nil end) job:show() end
+        if d.rec then lib("ui").toast(g.name or "There it is!", "Get close and press " .. photo_key() .. ". Smile!", {icon = M.icon(job.def), seconds = 5}) M.point("job_" .. job.id, function() return d.rec and not d.rec.gone and d.rec.z:IsValid() and d.rec.pos() or nil end) job:show() end
       end
     elseif d.rec and (d.rec.gone or d.rec.dead) then d.rec, d.wait = nil, g.after or 20 end
   end,
@@ -1051,10 +1084,30 @@ end
 function M.is_on(id) return saved().mods[id] == true end
 function M.is_running(id) for _, m in ipairs(M.on_now) do if m.id == id then return true end end return false end -- right now, in this mission
 function M.switch(id, on) if not M.mods[id] then return false end saved().mods[id] = on and true or nil S.soon() return true end
+-- Is a job waiting for a kind of zombie that "only the fast ones come" would keep away?
+function M.slow_wanted()
+  for _, a in ipairs(saved().active) do
+    local d = M.job(a.id)
+    local g = d and d.steps[a.step]
+    if g and g.kind == "kill" and g.type then
+      for _, t in ipairs(type(g.type) == "table" and g.type or {g.type}) do
+        local own = lib("zombies").types[t]
+        if (own and own.base or t) ~= "Fast" then return true end
+      end
+    end
+  end
+  return false
+end
 local function wanted()
   local want = {}
   for id in pairs(saved().mods) do if M.mods[id] then want[id] = true end end
-  for _, id in ipairs(M.active()) do for _, m in ipairs(M.job(id).mods or {}) do if M.mods[m] then want[m] = true end end end
+  for _, id in ipairs(M.active()) do
+    local d = M.job(id)
+    if not (B.in_mission and d.map and d.map ~= lib("maps").here()) then -- a job of one map brings its challenge only there
+      for _, m in ipairs(d.mods or {}) do if M.mods[m] then want[m] = true end end
+    end
+  end
+  if B.in_mission and want.fast_food and M.slow_wanted() then want.fast_food = nil end
   local l = {} for _, id in ipairs(M.mod_list) do if want[id] then l[#l+1] = id end end
   return l
 end
@@ -1066,6 +1119,7 @@ function M.multiplier(list) -- during a mission: what is running now; in town: w
   return k
 end
 local function mods_on()
+  if saved().mods.fast_food and M.slow_wanted() then lib("ui").toast("No Fast Food today", "Your job needs the slow ones", {seconds = 4}) end
   M.on_now = {}
   local names = {}
   for _, id in ipairs(wanted()) do

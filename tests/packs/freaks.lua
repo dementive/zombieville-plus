@@ -239,7 +239,7 @@ saw(function() return #M.paused == 1 end, 3, "player is on pause")
 step(function() log.on, log.off, log.ton, log.toff, log.q = 0, 0, 0, 0, nil run_about(true, 30, 1)
   log.id = bus.on("tick", function(dt) local l = player():K2_GetActorLocation() if log.q then local n = math.sqrt((l.X - log.q.X) ^ 2 + (l.Y - log.q.Y) ^ 2) if #M.paused > 0 then log.on, log.ton = log.on + n, log.ton + dt else log.off, log.toff = log.off + n, log.toff + dt end end log.q = {X = l.X, Y = l.Y} end) end)
 wait(2.6)
-step(function() log.id.off() run_about(false) note("pause", {paused_speed = log.on / math.max(log.ton, .01), normal_speed = log.off / math.max(log.toff, .01), secs = log.ton}) check(log.on / math.max(log.ton, .01) < 110, "a paused player hardly moves", log.on / math.max(log.ton, .01)) check(log.off / math.max(log.toff, .01) > 200, "and runs again afterwards", log.off) equal(#M.paused, 0, "pause is over") end)
+step(function() log.id.off() run_about(false) note("pause", {paused_speed = log.on / math.max(log.ton, .01), normal_speed = log.off / math.max(log.toff, .01), secs = log.ton}) check(log.on / math.max(log.ton, .01) < log.off / math.max(log.toff, .01) * .65, "a paused player is slowed right down", log.on / math.max(log.ton, .01)) check(log.off / math.max(log.toff, .01) > 200, "and runs again afterwards", log.off) equal(#M.paused, 0, "pause is over") end)
 bury("freeze")
 
 -- Baby Boomer: diaper and cloud

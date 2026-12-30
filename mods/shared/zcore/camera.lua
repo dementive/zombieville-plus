@@ -33,7 +33,16 @@ local function is_player(p)                    -- the name of a class costs, and
   if a ~= asked or B.frame % 60 == 0 then asked, answer = a, p:GetClass():GetFName():ToString() == "BP_PlayerCharacter_C" end
   return answer
 end
-local function subsystem() if not (sub and sub:IsValid()) then sub = FindFirstOf("EnhancedInputLocalPlayerSubsystem") end return sub end
+local function subsystem()                     -- player 1's: with a second player on this computer there are two
+  if not (sub and sub:IsValid()) then
+    local who = UEHelpers.GetPlayerController().Player
+    sub = nil
+    for _, s in ipairs(FindAllOf("EnhancedInputLocalPlayerSubsystem") or {}) do
+      if s:IsValid() and who:IsValid() and s:GetOuter():GetAddress() == who:GetAddress() then sub = s end
+    end
+  end
+  return sub
+end
 -- The game turns keys into compass directions, so its own walking keys are unplugged and the same keys are fed in by
 -- step(), turned with the camera. The mouse wheel likewise, so that it can zoom while LeftControl is held.
 local function take_over()

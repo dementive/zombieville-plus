@@ -161,7 +161,8 @@ local function bitten(self, arg, near_only)
     return
   end
   d = d * M.factor("hurt")
-  if M.worn("nugget") and not nugget and d >= p.CurrentHealth - .5 then arg:set(0) bus.after(0, function() rise(p) end) nugget = true return end
+  -- armor first: no nugget for a bite you would live through anyway
+  if M.worn("nugget") and not nugget and zcore.armor.soften(d) >= p.CurrentHealth - .5 then arg:set(0) bus.after(0, function() rise(p) end) nugget = true return end
   arg:set(d)
   if M.worn("pig") then
     local n = min(money.get(), 20 + 3 * M.threat())

@@ -192,7 +192,6 @@ local function begin_night()
   local g = mode()
   if g then g.DifficultyLevel = max(g.DifficultyLevel, r.base + 3 * (r.n - 1)) g.SpawningEnabled = true end
   ui.banner("NIGHT " .. r.n .. ": " .. r.menu[1], r.menu[2], {seconds = 2.6, size = 70})
-  bus.emit("market_night", r.n)
   if r.menu.boss then bus.after(12, function() if run == r and bus.in_mission then
     local b = zcore.gear.me()
     local at = b and zcore.missions.spot{min = 600, max = 1100}
@@ -204,12 +203,18 @@ local function sunrise()                                   -- the end of a night
   local at = gear.me()
   local n = 0
   ui.banner("SUNRISE", "Night " .. run.n .. " is over. They hate this part.", {seconds = 2, color = {1, .66, .25}})
+  bus.emit("market_night", run.n)                            -- a night counts when it has been survived
   if at then
     fx.flash({X = at.X, Y = at.Y, Z = at.Z + 400}, {color = {1, .7, .35}, power = 7, reach = 3500, seconds = 1.2})
     for i, e in ipairs(gear.near(at, 6000)) do bus.after(.1 + (i % 12) * .06, function() if gear.alive(e) then zcore.zombies.kill({z = e.z}, "burn", {X = 0, Y = 0, Z = 150}) end end) n = n + 1 end
   end
   local g = mode()
   if g then g.SpawningEnabled = false end
+  local r = run                                           -- those who were still climbing out of the ground: once more, before the question
+  bus.after(1.6, function()
+    local me = run == r and bus.in_mission and gear.me()
+    if me then for _, e in ipairs(gear.near(me, 6000)) do zcore.zombies.kill({z = e.z}, "burn", {X = 0, Y = 0, Z = 150}) end end
+  end)
 end
 local function cash_out()
   local r = run
@@ -230,7 +235,9 @@ local function ask()                                       -- the game stands st
   local more = M.night_pay(r.n + 1)
   local m
   local function choose(f) return function() r.answered = true m.close() f() end end
-  m = ui.menu{title = "NIGHT " .. r.n .. " SURVIVED", text = "The pot: " .. money.text(r.pot), pause = true, exit = "Take the money", w = 900, rows = 2, items = {
+  m = ui.menu{title = "NIGHT " .. r.n .. " SURVIVED", text = "The pot: " .. money.text(r.pot), pause = true, exit = "Take the money", w = 900, rows = 2,
+    settle = .9, back = function() return true end,            -- it pops up mid-fight: a shot or a stray Esc must not end the run
+    items = {
     {label = "Take the money", detail = "Put " .. money.text(r.pot) .. " in your pocket. The mission goes on like any other.", icon = "/Game/Widgets/MainHUD/Mat/M_CashIcon.M_CashIcon", pick = choose(cash_out)},
     {label = "One more night", detail = "Night " .. r.n + 1 .. " adds " .. money.text(more) .. ". Die, and you keep a quarter of the pot.", icon = M.icon("ticket"), pick = choose(M.next_night)}},
     close = function() if not r.answered and run == r then r.answered = true cash_out() end end}

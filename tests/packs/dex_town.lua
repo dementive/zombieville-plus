@@ -1,0 +1,18 @@
+-- Uncle Dex's table in town, and his shop.
+--   python tools/ztest.py run tests/packs/dex_town.lua --mode hidden --start town --timeout 300
+assert(loadfile(ZMOD .. "/tests/dex_kit.lua", "t", _ENV))()
+dex_start()
+wait(3)
+step(function() player():K2_SetActorLocation({X = 7000, Y = -8040, Z = player():K2_GetActorLocation().Z}, false, {}, true) end)
+wait(2.5)
+shot("town_at_the_table")
+step(function() look({X = 7230, Y = -7980, Z = 130}, {dist = 750, yaw = 10, pitch = 22, fov = 34}) hud(false) end)
+wait(1)
+shot("table_close")
+step(function() look({X = 7100, Y = -7800, Z = 0}, {dist = 3000, yaw = 0, pitch = 52, fov = 45}) end)
+wait(1)
+shot("town_from_above")
+step(function() look_normal() hud(true) zcore.dex.S.own = {} zcore.money.add(100000) zcore.dex.open() end)
+wait(1.5)
+shot("shop")
+step(function() check(next(zcore.bus.errors) == nil, "no errors", next(zcore.bus.errors)) end)

@@ -29,12 +29,19 @@ local function ctl() if not (pc and pc:IsValid()) then pc = UEHelpers.GetPlayerC
 -- Every question to the engine costs about 3 millionths of a second and we ask some forty per frame. While the player uses the keyboard, nobody
 -- needs to ask for the gamepad (the engine switches over the moment a button or stick of it moves, before our turn in that frame).
 local common, pad_on, pad_at = nil, true, -1
+local function common_input()                  -- player 1's: with a second player on this computer there are two, one each
+  local p = ctl()
+  local who = p:IsValid() and p.Player:IsValid() and p.Player:GetAddress()
+  for _, s in ipairs(FindAllOf("CommonInputSubsystem") or {}) do
+    if s:IsValid() and (not who or s:GetOuter():GetAddress() == who) then return s end
+  end
+end
 local isnt_pad = setmetatable({}, {__index = function(t, n) local v = not n:find("^Gamepad") t[n] = v return v end})
 local function pad_awake()
   if pad_at ~= B.frame then
     pad_at = B.frame
-    if not (common and common:IsValid()) and B.frame % 60 == 0 then common = FindFirstOf("CommonInputSubsystem") end
-    pad_on = not (common and common:IsValid()) or common:GetCurrentInputType() == 1
+    if not (common and common:IsValid()) and B.frame % 60 == 0 then common = common_input() end
+    pad_on = I.pads_live or not (common and common:IsValid()) or common:GetCurrentInputType() == 1      -- pads_live: couch co-op, where the game can miss that player 1 is on one
   end
   return pad_on
 end
@@ -43,7 +50,7 @@ function I.down(n) return (isnt_pad[n] or pad_awake()) and ctl():IsInputKeyDown(
 function I.axis(n) return (isnt_pad[n] or pad_awake()) and ctl():GetInputAnalogKeyState(key(n)) or 0 end
 
 function I.device()
-  if not (common and common:IsValid()) then common = FindFirstOf("CommonInputSubsystem") end
+  if not (common and common:IsValid()) then common = common_input() end
   if common and common:IsValid() and common:GetCurrentInputType() == 1 then
     local n = common:GetCurrentGamepadName():ToString():lower()
     return "gamepad", (n:find("ps") or n:find("play") or n:find("dual")) and "playstation" or "xbox"
@@ -125,6 +132,12 @@ local AGAIN = {"Up", "Down", "Left", "Right", "W", "A", "S", "D", "Gamepad_DPad_
   "Gamepad_LeftStick_Up", "Gamepad_LeftStick_Down", "Gamepad_LeftStick_Left", "Gamepad_LeftStick_Right"} -- held down, these repeat
 local grabs = {}
 local saw, quiet = false, 0                    -- see late()
+local function controls_of(pc)                 -- the input system of that player (there is one for each local player)
+  local who = pc:IsValid() and pc.Player:IsValid() and pc.Player:GetAddress()
+  for _, s in ipairs(FindAllOf("EnhancedInputLocalPlayerSubsystem") or {}) do
+    if s:IsValid() and (not who or s:GetOuter():GetAddress() == who) then return s end
+  end
+end
 local function lock(on)
   local p = UEHelpers.GetPlayer()
   if p:IsValid() then pcall(function()
@@ -137,7 +150,7 @@ local function lock(on)
     end
   end) end
   -- Locking alone still lets Esc open the game's own pause screen, so its key list is taken away too.
-  local sub, list = FindFirstOf("EnhancedInputLocalPlayerSubsystem"), ctl().DefaultMappingContext
+  local sub, list = controls_of(ctl()), ctl().DefaultMappingContext
   if sub and sub:IsValid() and list:IsValid() then
     if on then sub:RemoveMappingContext(list, {}) else sub:AddMappingContext(list, 0, {}) end
   end

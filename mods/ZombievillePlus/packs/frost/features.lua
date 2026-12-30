@@ -627,9 +627,11 @@ local function walk_up()
   if best ~= near then
     for _, d in ipairs({near or false, best or false}) do if d and d.prompt and d.prompt:IsValid() then d.prompt:SetVisibility(d == best, true) if d == best then glyph(d) d.prompt:Activate(true) end end end
     near = best
-    hold(best ~= nil)
     if best and best.label and bus.now > (best.said or -99) + 45 then best.said = bus.now ui.toast(best.label, best.sub, {seconds = 3}) end
   end
+  -- E is also the trigger in this game, so the gun waits while you stand at a spot. Never while they are on you.
+  local l = best and p:K2_GetActorLocation()
+  hold(best ~= nil and crowd(l.X, l.Y, 600) == 0)
 end
 zcore.input.action("frost_use", {"E", "Gamepad_FaceButton_Left"}, "Use things on Mount Kill-a-man-jaro", function() if ride and not ride.wait and here() then if ride.t > .6 then get_off(true) end elseif near and here() then bus.guard(near, "frost spot", near.use, near) end end, true)
 

@@ -11,7 +11,9 @@ local S = {defs = {}, near = nil}
 local UEHelpers = require("UEHelpers")
 local B = require("zcore.bus")
 S.FLOOR = 12
-function S.define(id, d) d.id, d.owner = id, B.owner or "core" S.defs[id] = d if B.in_town then S.build(d) end return d end
+-- mission = true: a stall out in a mission instead of in town. Whoever makes it takes it away again (stands.remove).
+-- lock() -> false: leave the trigger alone for now (there is something to shoot).
+function S.define(id, d) d.id, d.owner = id, B.owner or "core" S.defs[id] = d if (B.in_town and not d.mission) or (B.in_mission and d.mission) then S.build(d) end return d end
 
 -- The town's own scenery inside the circles is hidden (never destroyed) and comes back when the stand is removed.
 local function clear(d)
@@ -91,15 +93,15 @@ function S.clear() for id in pairs(S.defs) do S.remove(id) end S.near = nil end
 
 local function step()
   local best, busy = nil, require("zcore.ui").open_menu
-  if B.in_town then
+  if B.in_town or B.in_mission then
     local p = UEHelpers.GetPlayer():K2_GetActorLocation()
     local r = 1e9
     for _, d in pairs(S.defs) do
       local q = math.sqrt((p.X - d.at[1]) ^ 2 + (p.Y - d.at[2]) ^ 2)
-      if q < (d.radius or 230) and q < r then best, r = d, q end
+      if (d.mission or false) == B.in_mission and q < (d.radius or 230) and q < r then best, r = d, q end
     end
   end
-  if best or not busy then hold(best ~= nil) end -- an open menu has its own lock
+  if best or not busy then hold(best ~= nil and (not best.lock or best.lock() ~= false)) end -- an open menu has its own lock
   if busy then best = nil end
   if best ~= S.near then
     for _, d in ipairs({S.near or false, best or false}) do if d and d.prompt and d.prompt:IsValid() then d.prompt:SetVisibility(d == best, true) if d == best then glyph(d) d.prompt:Activate(true) end end end
@@ -107,11 +109,11 @@ local function step()
   end
 end
 function S.install()
-  B.on("town", function() for _, d in pairs(S.defs) do B.guard(d, "stand " .. d.id, S.build, d) end end, "stands")
+  B.on("town", function() for _, d in pairs(S.defs) do if not d.mission then B.guard(d, "stand " .. d.id, S.build, d) end end end, "stands")
   B.on("tick", step, "stands")
   require("zcore.input").action("use_stand", {"E", "Gamepad_FaceButton_Left"}, "Use a stand", function()
     local d = S.near
-    if d and B.in_town and not require("zcore.ui").open_menu then if d.prompt then d.prompt:SetVisibility(false, true) end S.near = nil B.guard(d, "stand " .. d.id, d.open, d) end
+    if d and (B.in_town or d.mission) and not require("zcore.ui").open_menu then if d.prompt then d.prompt:SetVisibility(false, true) end S.near = nil B.guard(d, "stand " .. d.id, d.open, d) end
   end, true)
 end
 return S

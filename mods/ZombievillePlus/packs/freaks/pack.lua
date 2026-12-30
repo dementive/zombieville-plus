@@ -21,21 +21,21 @@ pack.freaks = M
 local heard, playing = {}, {}
 local function listen()                                 -- learns all of the game's sounds at once: looking for them one by one in a fight would stutter
   for _, class in ipairs({"MetaSoundSource", "SoundWave"}) do
-    for _, q in ipairs(FindAllOf(class) or {}) do if q:IsValid() then heard[q:GetFName():ToString()] = q end end
+    for _, q in ipairs(FindAllOf(class) or {}) do if q:IsValid() then heard[q:GetFName():ToString()] = q:GetFullName():match("%S+$") end end
   end
 end
 local function sound(name, at, volume, pitch)
   if heard[name] == nil then listen() heard[name] = heard[name] or false end
-  local s = heard[name]
+  local s = heard[name] and StaticFindObject(heard[name])   -- by its path every time: the game may have let go of a sound we saw once
   if not s or not s:IsValid() or #playing > 14 then return end
-  local c = GS:SpawnSoundAtLocation(UEHelpers.GetPlayer(), s, at, {Pitch = 0, Yaw = 0, Roll = 0}, volume or 1, pitch or 1, 0, nil, nil, true)
+  local c = GS:SpawnSoundAtLocation(UEHelpers.GetPlayer(), s, at, {Pitch = 0, Yaw = 0, Roll = 0}, volume or 1, pitch or 1, 0, nil, nil, false)
   if c and c:IsValid() then playing[#playing+1] = {c = c, left = 4} end
 end
 local function hush(dt)
   for i = #playing, 1, -1 do
     local e = playing[i]
     e.left = e.left - dt
-    if not e.c:IsValid() then table.remove(playing, i) elseif e.left <= 0 then e.c:Stop() table.remove(playing, i) end
+    if not e.c:IsValid() then table.remove(playing, i) elseif e.left <= 0 then e.c:Stop() e.c:K2_DestroyComponent(e.c) table.remove(playing, i) end
   end
 end
 M.sound = sound
@@ -77,6 +77,7 @@ local function where_is(p) local l = p:K2_GetActorLocation() return {X = l.X, Y 
 local function soon(p, secs) local l, v = where_is(p), p:GetVelocity() return {X = l.X + v.X * secs, Y = l.Y + v.Y * secs, Z = l.Z} end
 local function show(rec, name) creatures.play(rec.creature, name) end
 local function calm_down(rec) creatures.stop(rec.creature) end
+local through                                             -- written further down, next to the charge
 
 -- Where the players are and where they look: asked for all enemies together, and every third frame is enough (at 60 a second).
 local seen = {age = 9, host = false}
@@ -112,6 +113,7 @@ local function freak(name, def)
   end
   function def.on_tick(rec, dt)
     if dt <= 0 or not eyes().host then return end
+    dt = dt * rec.z.CustomTimeDilation                       -- paused on the couch means paused: no throwing, no charging
     local d = rec.data
     d.cool, d.t, d.look_in, d.since = d.cool - dt, d.t + dt, d.look_in - dt, d.since + dt
     d.looked = d.look_in <= 0 or not (d.p and d.p:IsValid())
@@ -121,7 +123,7 @@ local function freak(name, def)
       d.p, d.dist, d.foe = closest(d.at)
     end
     if not d.p then
-      if d.act then d.act = nil calm_down(rec) let_go(rec) if d.warn then d.warn.off() end stroll(rec) end
+      if d.act then d.act = nil calm_down(rec) let_go(rec) through(rec) d.pulling = nil if d.warn then d.warn.off() end stroll(rec) end
       return
     end
     if d.act then
@@ -181,7 +183,6 @@ local DUST, INK = {{.36, .33, .29}, {.24, .22, .20}, {.46, .43, .38}}, {{.05, .0
 local GRASS = {{.16,.34,.07}, {.27,.46,.11}, {.11,.24,.05}}
 local function clippings(at, n) fx.burst(at, {shape = "leaf", colors = GRASS, count = n, clump = 3, size = {12, 24}, speed = {160, 380}, up = 1.3, gravity = 700, life = {.4, .8}, spin = {-400, 400}, rank = .7}) end
 local function exhaust(rec, n) fx.burst(off(rec.pos(), facing(rec), -10, 0, 45), {shape = {"puff", "smoke"}, color = {.12, .11, .11}, count = n or 2, size = {26, 52}, speed = {40, 110}, up = 2, gravity = -120, life = {.4, .8}, grow = .8, rank = .7}) end
-local through
 function through(rec, list)                             -- while it charges, zombies in the lane do not turn it aside. No list: solid again
   local d, z = rec.data, rec.z
   if not z:IsValid() then return end
@@ -207,12 +208,12 @@ local function mower_stall(rec, wall)
 end
 freak("freaks_mower", made_of({title = "Lawn Mauler", base = "Basic", health = 2.2, damage = 1.3, money = 2, chance = .07, min_level = 2, walk = 95,
   think = function(rec, d, p, dist)
-    if d.cool > 0 or dist < 300 or dist > 900 then return end
+    if d.cool > 0 or dist < 300 or dist > 850 or not danger.turn(rec.pos(), 2.4) then return end
     local lane = {at = rec.pos(), yaw = toward(rec.pos(), where_is(p)), length = 1050, width = 150}
     if danger.wall(lane.at, lane.yaw, dist) < dist * .6 then d.cool = .7 return end   -- something stands in the way: walk on
     pace(rec, 0) show(rec, "rev") sound("ChainsawHits_Meta", lane.at, .8, .8)
     d.warn = danger.warn(lane, 1.05, {aim = function(s, h)
-      if h.t < .62 and not rec.gone then local q = danger.nearest(s.at) if q then s.yaw = toward(s.at, where_is(q)) end end
+      if h.t < .5 and not rec.gone then local q = danger.nearest(s.at) if q then s.yaw = toward(s.at, where_is(q)) end end
     end})
     local puffed = 0
     d.t = 0
@@ -327,7 +328,7 @@ local function embers(at, n, o)
 end
 freak("freaks_grill", made_of({title = "Grill Sergeant", base = "Basic", health = 1.4, damage = 1.1, money = 2, chance = .06, min_level = 3, walk = 80,
   think = function(rec, d, p, dist)
-    if d.cool > 0 or dist < 300 or dist > 900 then return end
+    if d.cool > 0 or dist < 300 or dist > 850 or not danger.turn(rec.pos(), 2.4) then return end
     pace(rec, 0) show(rec, "spit") sound("Flamer_Start_Meta", rec.pos())
     embers(off(rec.pos(), 0, 0, 0, 60), 8, {up = 3})
     d.t = 0
@@ -367,19 +368,19 @@ local function sign(at, secs, size)
   local e = fx.live[#fx.live]
   if e then e.a = 0 end                                  -- upright
 end
-freak("freaks_couch", made_of({title = "Couch Potato", base = "Slow", health = 1.25, damage = 1.1, money = 2, chance = .25, min_level = 4, walk = 85, first = 1.8,
+freak("freaks_couch", made_of({title = "Couch Potato", base = "Slow", health = 1.25, damage = 1.1, money = 2, chance = .10, min_level = 4, walk = 85, first = 1.8,
   think = function(rec, d, p, dist)
-    if d.cool > 0 or dist < 220 or dist > 820 then return end
+    if d.cool > 0 or dist < 220 or dist > 750 or not danger.turn(rec.pos(), 1.8) then return end
     local lane = {at = rec.pos(), yaw = toward(rec.pos(), where_is(p)), length = 900, width = 200}
     pace(rec, 0) show(rec, "zap") sound("SniperLaserSight_Meta", lane.at)
-    d.warn = danger.warn(lane, .98, {color = {.10, .45, 1},
-      aim = function(s, h) if h.t < .5 and not rec.gone then local q = danger.nearest(s.at) if q then s.yaw = toward(s.at, where_is(q)) end end end,
+    d.warn = danger.warn(lane, 1.25, {color = {.10, .45, 1},
+      aim = function(s, h) if h.t < .45 and not rec.gone then local q = danger.nearest(s.at) if q then s.yaw = toward(s.at, where_is(q)) end end end,
       done = function(s)
         if rec.gone or rec.dead then return end
         sound("Interface_Confirm_Meta", s.at, 1, .7)
         fx.burst(off(s.at, s.yaw, 60, 0, 40), {preset = "zap", count = 7}) fx.flash(off(s.at, s.yaw, 100), {color = {.3, .7, 1}, power = 1.2})
         for _, q in ipairs(danger.players()) do
-          if danger.inside(s, where_is(q)) then M.paused[#M.paused+1] = {p = q, left = 1.15} sign(off(where_is(q), 0, 0, 0, 130), 1.15, 95) sound("Interface_Fail_Meta", where_is(q)) end
+          if danger.inside(s, where_is(q)) then M.paused[#M.paused+1] = {p = q, left = 1} sign(off(where_is(q), 0, 0, 0, 130), 1, 95) sound("Interface_Fail_Meta", where_is(q)) end
         end
         for _, e in ipairs(zombies.near(s.at, 950)) do
           if e.z:GetAddress() ~= rec.address and not e.z.IsMiniBoss and not (e.rec and e.rec.boss) and danger.inside(s, e.z:K2_GetActorLocation(), 20) then
@@ -408,7 +409,7 @@ freak("freaks_couch", made_of({title = "Couch Potato", base = "Slow", health = 1
 local STINK = {{.26, .36, .08}, {.38, .46, .12}, {.18, .25, .06}}
 freak("freaks_baby", {title = "Baby Boomer", base = "Fast", health = .9, damage = 1, money = 1.5, chance = .15, min_level = 2, walk = 135,
   think = function(rec, d, p, dist)
-    if d.cool > 0 or dist < 260 or dist > 800 then return end
+    if d.cool > 0 or dist < 260 or dist > 800 or not danger.turn(rec.pos(), 2) then return end
     pace(rec, 0) show(rec, "bomb")
     local thrown = false
     d.t = 0
@@ -450,7 +451,7 @@ freak("freaks_baby", {title = "Baby Boomer", base = "Fast", health = .9, damage 
 local function pages(at, n) fx.burst(at, {shape = art("page"), color = {.80, .77, .68}, count = n, size = {26, 44}, speed = {160, 380}, up = 1.8, gravity = 260, drag = 2.6, life = {1.1, 1.9}, sway = 90, spin = {-120, 120}}) end
 local ROUND = 560                                        -- how far from the player he likes to ride
 local function course(d, dist) d.goal = toward(d.at, d.foe) + d.side * (90 - max(-1, min(1, (dist - ROUND) / 260)) * 75) end  -- around the player, not at him
-freak("freaks_paperboy", {title = "The Daily Dead", base = "Fast", health = 1.1, damage = 1, money = 1.5, chance = .12, min_level = 3, walk = 300,
+freak("freaks_paperboy", {title = "The Daily Dead", base = "Fast", health = 1.1, damage = 1, money = 1.5, chance = .10, min_level = 3, walk = 300,
   on_spawn = function(_, d) d.side = -1 d.wait = 0 end,  -- he throws with his right hand, so the player should be on his right
   think = function(rec, d, p, dist, dt)
     if d.bold then                                       -- the player came too close: bite like anybody else
@@ -461,7 +462,7 @@ freak("freaks_paperboy", {title = "The Daily Dead", base = "Fast", health = 1.1,
     course(d, dist)
     d.stuck = speed_of(rec) < 110 and (d.stuck or 0) + dt or 0
     if d.stuck > .35 then d.stuck = -.6 d.side = -d.side end
-    if d.cool > 0 or dist < 260 or dist > 860 then return end
+    if d.cool > 0 or dist < 260 or dist > 800 or not danger.turn(rec.pos(), 1.4) then return end
     show(rec, "throw")
     d.t = 0
     local thrown = false
@@ -514,7 +515,7 @@ local function swell(rec, k)                             -- the bag with its fac
 end
 freak("freaks_vacuum", made_of({title = "Dust in Peace", base = "Basic", health = 1.5, damage = 1, money = 1, chance = .05, min_level = 3, walk = 105,
   think = function(rec, d, p, dist)
-    if d.cool > 0 or dist < 170 or dist > 560 then return end
+    if d.cool > 0 or dist < 170 or dist > 560 or not danger.turn(rec.pos(), 3) then return end
     local cone = {at = rec.pos(), yaw = toward(rec.pos(), where_is(p)), radius = 640, degrees = 46}
     pace(rec, 0) show(rec, "suck") sound("MinigunSpindown_Meta", cone.at, .7, 1.4)
     d.warn = danger.warn(cone, .8, {color = {.55, .25, 1}, aim = function(s, h) if h.t < .5 and not rec.gone then local q = danger.nearest(s.at) if q then s.yaw = toward(s.at, where_is(q)) end end end})
@@ -595,7 +596,7 @@ freak("freaks_mailbox", made_of({title = "Chain Letter", base = "Basic", health 
   on_hit = function(rec) unmask(rec, rec.data) end,
   think = function(rec, d, p, dist)
     if d.hidden then if dist < 430 or rec.age > 12 then unmask(rec, d) end return end
-    if d.cool > 0 or dist < 240 or dist > 640 then return end
+    if d.cool > 0 or dist < 240 or dist > 640 or not danger.turn(rec.pos(), 2.2) then return end
     local spot = {at = where_is(p), radius = 135}
     pace(rec, 0) show(rec, "aim") sound("CoinPickup_Meta", rec.pos(), 1, .8)
     fx.burst(off(rec.pos(), 0, 0, 0, 120), {preset = "stars", count = 3, speed = {60, 140}})
@@ -636,7 +637,7 @@ bus.on("tick", function(dt)
   for i = #M.paused, 1, -1 do
     local e = M.paused[i]
     e.left = e.left - dt
-    if e.left <= 0 or not e.p:IsValid() or e.p.IsDead then table.remove(M.paused, i) elseif dt > 0 then danger.slow(e.p, .08, dt) end
+    if e.left <= 0 or not e.p:IsValid() or e.p.IsDead then table.remove(M.paused, i) elseif dt > 0 then danger.slow(e.p, .45, dt) end
   end
   for i = #M.halted, 1, -1 do
     local e = M.halted[i]

@@ -72,7 +72,7 @@ bosses.define("bosses_brain", {
       for i = 0, n - 1 do
         local t = i * .98
         local at
-        f.at(t, function() f.play("stomp") at = f.ahead(math.min(f.dist() * .55, 150), -30) f.warn({at = at, radius = 265 + 25 * i}, .63, {damage = 2.6, push = 850, lift = 300, done = function() f.boom(at, 1.8) end}) end)
+        f.at(t, function() f.play("stomp") at = f.ahead(math.min(f.dist() * .55, 150), -30) f.warn({at = at, radius = 265 + 25 * i}, .95, {damage = 2.6, push = 850, lift = 300, done = function() f.boom(at, 1.8) end}) end)
         f.during(t, t + .45, function(_, dt) f.turn(320) if f.dist() > 210 then f.slide(math.cos(math.rad(f.yaw)) * 330 * dt, math.sin(math.rad(f.yaw)) * 330 * dt) end end)
       end
       return n * .98 + .4

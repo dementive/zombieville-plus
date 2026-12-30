@@ -30,7 +30,7 @@ local function floats(r, sink)
 end
 
 ---------------------------------------------------------------- surfer
-Z.define("beach_surfer", {base = "Fast", creature = pack.art("creatures/beach_surfer"), chance = .55, maps = ONLY, health = 1.1, speed = .95, money = 1.3,
+Z.define("beach_surfer", {base = "Fast", creature = pack.art("creatures/beach_surfer"), chance = .22, maps = ONLY, health = 1.1, speed = .95, money = 1.3,
   on_spawn = function(r) r.data.next = r.age + .8 + rnd() * 1.5 end,
   on_tick = function(r, dt)
     local d = r.data
@@ -44,7 +44,7 @@ Z.define("beach_surfer", {base = "Fast", creature = pack.art("creatures/beach_su
       local k = 1650 * dt local a = rad(d.yaw)
       local p = r.pos()
       local open = D.wall(up(p, -20), d.yaw, 110)
-      if open > 90 then local x, y = p.X + cos(a) * k, p.Y + sin(a) * k r.z:K2_SetActorLocation({X = x, Y = y, Z = max(p.Z - 400 * dt, S.surface(x, y) + 56)}, true, {}, false) end
+      if open > 90 then local x, y = p.X + cos(a) * k, p.Y + sin(a) * k r.z:K2_SetActorLocation({X = x, Y = y, Z = max(p.Z, S.surface(x, y) + 56)}, true, {}, false) end -- never downwards: that stops dead in the sand. Walking sets it down
       face(r, d.yaw)
       if B.frame % 2 == 0 then fx.burst({X = p.X - cos(a) * 60, Y = p.Y - sin(a) * 60, Z = p.Z - 40}, {shape = "puff", colors = S.depth(p.X, p.Y) > 2 and WATER or SANDY, count = 4, clump = 2, size = {24, 52}, speed = {60, 190}, up = 1.2, gravity = 500, life = {.35, .6}, rank = .7}) end
       for _, q in ipairs(S.people()) do if (q.X - p.X) ^ 2 + (q.Y - p.Y) ^ 2 < 95 * 95 and not d.hit then d.hit = true D.hurt(q.a, 24, {by = r, push = 760, from = {X = p.X - cos(a) * 100, Y = p.Y - sin(a) * 100}}) cam.shake(.8, .25) end end
@@ -55,9 +55,9 @@ Z.define("beach_surfer", {base = "Fast", creature = pack.art("creatures/beach_su
       if d.t > 2 then d.state, d.next = nil, r.age + 4 + rnd() * 3 rest(r) end
     elseif r.age > d.next and not mine(r) then
       local t, far, p, yaw = target(r)
-      if t and far > 90 and far < 1000 and D.wall(up(p, -20), yaw, far) >= far - 60 then
+      if t and far > 90 and far < 850 and D.wall(up(p, -20), yaw, far) >= far - 60 and D.turn(p, 2.4) then
         d.state, d.yaw, d.hit = "aim", yaw, nil S.hold(r.z, true) C.play(r.creature, "charge")
-        D.warn({at = {X = p.X, Y = p.Y, Z = p.Z}, yaw = yaw, length = 1080, width = 170}, 1.05, {owner = r, aim = function(s, h) if h.t < .55 and free(r) then local _, _, q, y = target(r) if y then s.at, s.yaw, d.yaw = q, y, y end end end,
+        D.warn({at = {X = p.X, Y = p.Y, Z = p.Z}, yaw = yaw, length = 1080, width = 170}, 1.25, {owner = r, aim = function(s, h) if h.t < .45 and free(r) then local _, _, q, y = target(r) if y then s.at, s.yaw, d.yaw = q, y, y end end end,
           done = function() if free(r) then d.state, d.t = "ride", 0 S.sound("Thunder_Meta", r.pos(), .35, 2) end end})
       else d.next = r.age + .4 end
     end
@@ -88,7 +88,7 @@ S.step("eyes", function(dt)
   if white and white.t then white.t = white.t - dt
     if white.t <= 0 then white.t = nil white.box.show(false) else white.box.alpha(min(1, (white.t / white.secs) * 1.25) ^ 1.4) end end
 end)
-Z.define("beach_tourist", {base = "Slow", creature = pack.art("creatures/beach_tourist"), chance = .75, maps = ONLY, health = .9, speed = 1.05, money = 1.5,
+Z.define("beach_tourist", {base = "Slow", creature = pack.art("creatures/beach_tourist"), chance = .22, maps = ONLY, health = .9, speed = 1.05, money = 1.5,
   on_spawn = function(r) r.data.next = r.age + 1 + rnd() * 2 end,
   on_tick = function(r)
     local d = r.data
@@ -96,17 +96,17 @@ Z.define("beach_tourist", {base = "Slow", creature = pack.art("creatures/beach_t
     if d.busy then if r.age > d.busy then d.busy = nil rest(r) end face(r, d.yaw) return end
     if r.age < d.next or mine(r) then return end
     local t, far, p, yaw = target(r)
-    if not t or far > 820 then d.next = r.age + .5 return end
-    d.busy, d.next, d.yaw = r.age + 1.5, r.age + 7.5 + rnd() * 3, yaw
+    if not t or far > 600 or not D.turn(p, 2) then d.next = r.age + .5 return end
+    d.busy, d.next, d.yaw = r.age + 1.85, r.age + 7.5 + rnd() * 3, yaw
     S.hold(r.z, true) C.play(r.creature, "photo") ui.pop(up(p, 130), "Say cheese!", {color = {1, .92, .7}})
-    D.warn({at = {X = p.X, Y = p.Y, Z = p.Z - 30}, yaw = yaw, radius = 760, degrees = 58}, 1.08, {owner = r, color = {1, .85, .45}, aim = function(s, h) if h.t < .45 and free(r) then local _, _, _, y = target(r) if y then s.yaw, d.yaw = y, y end end end,
+    D.warn({at = {X = p.X, Y = p.Y, Z = p.Z - 30}, yaw = yaw, radius = 700, degrees = 58}, 1.45, {owner = r, color = {1, .85, .45}, aim = function(s, h) if h.t < .35 and free(r) then local _, _, _, y = target(r) if y then s.yaw, d.yaw = y, y end end end,
       done = function(s)
         if not free(r) then return end
         local a = rad(s.yaw) local q = {X = s.at.X + cos(a) * 60, Y = s.at.Y + sin(a) * 60, Z = p.Z + 60}
         fx.flash(q, {color = {1, .96, .85}, size = 1500, power = 6}) fx.burst(q, {shape = "spark", color = {1, 1, .9}, glow = 12, count = 3, size = {120, 200}, speed = {1, 2}, life = {.10, .18}})
         S.sound("CountdownBeep_Meta", q, .8, 2)
         for _, m in ipairs(S.people()) do if D.inside(s, m) then
-          local me = S.me() if me and me.a:GetAddress() == m.a:GetAddress() then flash_eyes(2.1) end
+          local me = S.me() if me and me.a:GetAddress() == m.a:GetAddress() then flash_eyes(.9) end
         end end
         if S.host() then local n = 0 for _, z in ipairs(S.zombies()) do if n < 6 and D.inside(s, z) and z.a:GetAddress() ~= r.z:GetAddress() then n = n + 1 S.hold(z.a, true, "flash") local w = z.a B.after(1.6, function() if w:IsValid() then S.hold(w, false, "flash") end end) fx.burst(up(z, 90), {preset = "stars", count = 2}) end end end
       end})
@@ -178,7 +178,7 @@ S.stops[#S.stops+1] = function() for _, e in pairs(N.slowed or {}) do if e.z:IsV
 
 ---------------------------------------------------------------- gulls
 S.builders[#S.builders+1] = function(job)
-  N.middle = nil N.loose, N.gulls, N.zones, N.auras, N.slowed, N.raid = {}, {}, {}, {}, nil, B.now + 35
+  N.middle = nil N.loose, N.gulls, N.zones, N.auras, N.slowed, N.raid = {}, {}, {}, {}, nil, 0
   for i = 1, 6 do job(function() local h = S.puppet("beach_gull", S.at(S.plan.middle[1], S.plan.middle[2], 900), 0, 1) h.loop = "glide"
     N.gulls[i] = {h = h, i = i, state = "circle", t = 0, x = 0, y = 0, z = 0, shade = S.sheet(S.quad("gullshade", 190, 190), S.paint("gullshade", {.05, .03, .06, .42}), S.at(7, 6, 2), 0)} end) end
 end
@@ -195,7 +195,12 @@ S.shots[#S.shots+1] = function(f, dx, dy)
     end
   end end
 end
+S.stops[#S.stops+1] = function()
+  for _, g in ipairs(N.gulls or {}) do g.loot = nil g.state, g.t, g.h.loop = "circle", 0, "glide" end
+  N.raid = 0
+end
 S.step("gulls", function(dt)
+  if N.raid == 0 and B.in_mission then N.raid = B.now + 35 end       -- counted from landing, not from when the map was made
   if N.raid > 0 and B.now > N.raid then N.start_raid() end
   local me, busy = S.me(), false local c = N.middle or S.at(S.plan.middle[1], S.plan.middle[2]) N.middle = c
   for _, g in ipairs(N.gulls) do local h = g.h

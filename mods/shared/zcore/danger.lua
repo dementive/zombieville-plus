@@ -22,13 +22,17 @@
 --              turn=0 (degrees a second), step=function(e, t, dt) end}    a thing that stands there for a while: gravestones, roots, pies
 -- PLAYERS
 --   danger.hurt(player, damage, {by=rec or zombie, push=600, from={X,Y,Z}})   goes through the game's own bite, so armor and perks count.
---        One player is never hurt twice within 0.4 s. A normal bite is about 15, the player has 250 health.
+--        One player is never hurt twice within 1 s, and one hit never takes more than a fifth of the player's health
+--        (puddles and other small repeated damage: dot=true, not counted). A normal bite is about 15, the player has 300 health.
+--   danger.turn(at, seconds) -> true if a creature standing at `at` may start an attack aimed at players NOW. Ask before every
+--        aimed attack: only two are on the way at once, never one the player cannot see, none right after a hit.
+--   FAIR: after a warning stops following, leave 0.45 s plus the time to walk out of it (the player walks 600 a second).
 --   danger.players()   everybody alive     danger.nearest(at) -> player, distance     danger.slow(player, k, dt)
 --   danger.grace(seconds)   nobody can be hurt by zombies for a moment (while the camera is away)
 -- PLACES
 --   danger.ground(at) -> Z of the floor     danger.wall(at, yaw, distance) -> how far it is free
 -- Everything takes `owner=`; danger.clear(owner) removes what belongs to it (danger.clear() = everything).
-local D = {live = {}, RED = {1, .035, .012}, COOLDOWN = .4}
+local D = {live = {}, RED = {1, .035, .012}, COOLDOWN = 1, MOST_HIT = .2, AT_ONCE = 2, BETWEEN = .9, BREATHER = 1.5}
 local B, A, H = require("zcore.bus"), require("zcore.assets"), require("zcore.hooks")
 local fx = require("zcore.fx")
 local UEHelpers = require("UEHelpers")
@@ -85,14 +89,36 @@ function D.nearest(at)
   return best, d
 end
 local last_hurt, calm = {}, -1
+local turns, turned, struck = {}, -9, -9                    -- attacks on the way, when the last one began, when somebody was last hit
 function D.grace(secs) calm = max(calm, B.now + secs) end
+-- Would the player see it coming? Here: it is in the picture. On another PC: it is close enough to be in theirs.
+function D.seen(at)
+  local p, far = D.nearest(at)
+  if not p then return false end
+  local me = UEHelpers.GetPlayer()
+  if me:IsValid() and p:GetAddress() == me:GetAddress() then
+    local x, y = require("zcore.ui").screen(at)
+    return x ~= nil and x > 40 and x < 1880 and y > 40 and y < 1040
+  end
+  return far < 750
+end
+function D.turn(at, secs)
+  for i = #turns, 1, -1 do if turns[i] <= B.now then table.remove(turns, i) end end
+  if #turns >= D.AT_ONCE or B.now - turned < D.BETWEEN or B.now - struck < D.BREATHER or B.now < calm or not D.seen(at) then return false end
+  turned = B.now
+  turns[#turns+1] = B.now + (secs or 2)
+  return true
+end
 function D.hurt(p, damage, o)
   o = o or {}
   if not (p and p:IsValid()) or p.IsDead or B.now < calm or not p.Controller:IsValid() then return false end
   local key = p:GetAddress()
   if not o.dot then
-    if B.now - (last_hurt[key] or -9) < D.COOLDOWN and B.now >= last_hurt[key] then return false end
-    last_hurt[key] = B.now
+    if B.now - (last_hurt[key] or -9) < D.COOLDOWN and B.now >= (last_hurt[key] or -9) then return false end
+    if damage and damage > 0 then
+      last_hurt[key], struck = B.now, B.now                  -- a push that does no harm does not use up the second
+      damage = min(damage, p.MaxHealth * D.MOST_HIT)
+    end
   end
   local z = o.by
   if type(z) == "table" then z = z.z end
@@ -100,7 +126,9 @@ function D.hurt(p, damage, o)
     local g = UEHelpers.GetGameModeBase()
     if not g:IsValid() then return false end
     z = nil
-    g.BasicZombies.PoolArray:ForEach(function(_, e) local q = e:get() if q:IsValid() then z = q return true end end)
+    local spare                                             -- one that waits in the pool: a living one would count this as its own bite
+    g.BasicZombies.PoolArray:ForEach(function(_, e) local q = e:get() if q:IsValid() then spare = spare or q if q.ZombieState == 0 then z = q return true end end end)
+    z = z or spare
     if not z then return false end
   end
   if damage and damage > 0 then
@@ -229,12 +257,16 @@ function D.warn(s, secs, o)
   h.parts = {rim, fill}
   s.yaw = s.yaw or 0
   local size = s.length or s.radius
-  local z = floor_z(s.at, min(size, 250)) + 13
+  local function level()                                       -- D.over(x, y): what a map has lying on the floor there (the tide); warnings go on top
+    local low, high = floor_z(s.at, min(size, 250)) + 13, D.over and D.over(s.at.X, s.at.Y)
+    return high and math.max(low, high + 3) or low
+  end
+  local z = level()
   h.step = function(_, dt)
     if o.aim then
       local x, y = s.at.X, s.at.Y
       o.aim(s, h, dt)
-      if abs(s.at.X - x) + abs(s.at.Y - y) > 1 and B.frame % 6 == 0 then z = floor_z(s.at, min(size, 250)) + 13 end
+      if abs(s.at.X - x) + abs(s.at.Y - y) > 1 and B.frame % 6 == 0 then z = level() end
     end
     local k = min(1, h.t / secs)
     if h.t >= secs then
@@ -422,7 +454,7 @@ end
 function D.clear(owner) for _, h in ipairs(D.live) do if owner == nil or h.owner == owner then h.dead = true end end end
 
 B.on("tick", D.step, "danger")
-B.on("level", function() D.live, holder, last_hurt, list, listed = {}, nil, {}, {}, -9 end, "danger")
+B.on("level", function() D.live, holder, last_hurt, list, listed = {}, nil, {}, {}, -9 turns, turned, struck = {}, -9, -9 end, "danger")
 B.on("stop", function() if holder and holder:IsValid() then holder:K2_DestroyActor() end D.live, holder = {}, nil end, "danger")
 local function spare(_, damage) if B.now < calm then damage:set(0) end end
 for _, f in ipairs({"DamageMyTarget", "SpitExplosion", "SelfDestructDamage"}) do H.on("/Script/Exodus.ZombieCharacter:Multicast_" .. f, spare) end

@@ -67,6 +67,9 @@ local function weigh(now)                                    -- the players: lon
     if inside then
       if not m then m = {p = p, g = mv.GravityScale} R.men[a] = m mv.GravityScale = m.g * .3 tell("scar", "LOW GRAVITY", "It leaks out of here. Run and see.", {color = VIOLET}) end
       m.out = nil
+      local v = p:GetVelocity()                              -- blown up by something: come down like anybody, or it is over the wall for good
+      if v.Z > 540 or v.X * v.X + v.Y * v.Y > 850 * 850 then m.heavy = true mv.GravityScale = m.g
+      elseif m.heavy and mv.MovementMode == 1 then m.heavy = nil mv.GravityScale = m.g * .3 end
       if mv.MovementMode == 1 and now > (m.hop or 0) then
         local w = mv:GetCurrentAcceleration() local push = sqrt(w.X * w.X + w.Y * w.Y)
         if push > 50 then

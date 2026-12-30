@@ -167,4 +167,5 @@ end
 
 ---------------------------------------------------------------- the rest
 local function part(file) local f, e = loadfile(pack.path .. "/" .. file .. ".lua") if not f then error(e) end return f(zcore, pack, M) end
+pack.api = M                                              -- for other packs (play changes the pets' shape) and tests
 for _, file in ipairs({"gadgets", "trinkets", "pets", "glory", "hud", "shop", "jobs"}) do part(file) end

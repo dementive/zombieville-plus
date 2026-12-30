@@ -9,6 +9,9 @@ freaks
 bosses
 juice
 market
+dex
 jobs
 armor
 people
+couch
+play

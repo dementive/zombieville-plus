@@ -38,7 +38,7 @@ bosses.define("bosses_digger", {
         f.boom(tip, 1.1) dirt(tip, 12)
         for k = 1, n do
           local a = math.rad(yaw + (k == 1 and 0 or k == 2 and 27 or -27))
-          for i = 1, 7 do f.at(.68 + i * .12, function() grave(f, {X = tip.X + math.cos(a) * i * 135, Y = tip.Y + math.sin(a) * i * 135, Z = tip.Z}, .55, 95) end) end
+          for i = 1, 7 do f.at(.68 + i * .12, function() grave(f, {X = tip.X + math.cos(a) * i * 135, Y = tip.Y + math.sin(a) * i * 135, Z = tip.Z}, .75, 95) end) end
         end
       end)
       return 2.4
@@ -47,7 +47,7 @@ bosses.define("bosses_digger", {
     {name = "sweep", max = 430, weight = 3, cool = 4, run = function(f)
       local yaw = f.aim()
       local function swing(t0)
-        f.at(t0, function() f.play("sweep") yaw = f.aim() f.warn({at = f.pos(), yaw = yaw, radius = 400, degrees = 200}, .74, {damage = 2.8, push = 1100, done = function() f.sound("BaseballBat/BaseballBat_Hit_Meta", .9, .7) fx.burst(f.ahead(200), {preset = "dust", count = 8, radius = 120}) end}) end)
+        f.at(t0, function() f.play("sweep") yaw = f.aim() f.warn({at = f.pos(), yaw = yaw, radius = 400, degrees = 200}, 1.0, {damage = 2.8, push = 1100, done = function() f.sound("BaseballBat/BaseballBat_Hit_Meta", .9, .7) fx.burst(f.ahead(200), {preset = "dust", count = 8, radius = 120}) end}) end)
         f.during(t0, t0 + .35, function() f.turn(500, yaw) end)
       end
       swing(0)
@@ -74,9 +74,9 @@ bosses.define("bosses_digger", {
         f.at(t0 + 1.25, function()
           local at = {X = f.x, Y = f.y, Z = f.floor + 55}
           f.sound("Grenade/GrenadeBounceMeta", 1, .5, at)
-          f.warn({at = at, radius = 235}, .7, {damage = 3.3, push = 700, lift = 560})
-          f.at(t0 + 1.25 + .36, function() f.place(f.x, f.y, 0) f.play("emerge") end)
-          f.at(t0 + 1.25 + .72, function() f.shield = false dirt(at, 26) f.boom(at, 1.8) if f.phase > 1 then for i = 0, 5 do local a = i * 1.047 grave(f, {X = at.X + math.cos(a) * 330, Y = at.Y + math.sin(a) * 330, Z = at.Z}, .6) end end end)
+          f.warn({at = at, radius = 235}, 1.0, {damage = 3.3, push = 700, lift = 560})
+          f.at(t0 + 1.25 + .66, function() f.place(f.x, f.y, 0) f.play("emerge") end)
+          f.at(t0 + 1.25 + 1.02, function() f.shield = false dirt(at, 26) f.boom(at, 1.8) if f.phase > 1 then for i = 0, 5 do local a = i * 1.047 grave(f, {X = at.X + math.cos(a) * 330, Y = at.Y + math.sin(a) * 330, Z = at.Z}, .6) end end end)
           if left > 1 then f.at(t0 + 3.2, function() f.play("burrow") f.at(t0 + 3.6, function() f.shield = true end) hunt(t0 + 4.45, left - 1) end) end
         end)
         f.len = t0 + (left > 1 and 8 or 3.1)

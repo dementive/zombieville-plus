@@ -24,7 +24,7 @@ end
 
 ---------------------------------------------------------------- the snowman
 local HEAD = pack.art("map/frost_snowhead")
-zombies.define("frost_snowman", {base = "Basic", creature = art("frost_snowman"), maps = {ID}, chance = .24, health = 1.7, damage = 1.2, speed = .85, money = 1.6,
+zombies.define("frost_snowman", {base = "Basic", creature = art("frost_snowman"), maps = {ID}, chance = .18, health = 1.7, damage = 1.2, speed = .85, money = 1.6,
   on_spawn = function(rec) rec.data.cd = .3 + rnd() * .9 rec.creature.soft = .6 end,
   on_tick = function(rec, dt)
     local d, h = rec.data, rec.creature
@@ -56,7 +56,7 @@ zombies.define("frost_snowman", {base = "Basic", creature = art("frost_snowman")
     if d.cd <= 0 then
       d.cd = .4
       local _, r = danger.nearest(rec.pos())
-      if r and r > 240 and r < 1150 and not rec.z.Attacking then d.act, d.t, d.thrown = "throw", 0, false creatures.play(h, "throw") end
+      if r and r > 240 and r < 900 and not rec.z.Attacking and danger.turn(rec.pos(), 2.2) then d.act, d.t, d.thrown = "throw", 0, false creatures.play(h, "throw") end
     end
   end,
   on_death = function(rec)
@@ -77,7 +77,7 @@ local function glide(rec, on)                                -- nothing slows hi
   end
 end
 local RUN = 1000
-zombies.define("frost_skier", {base = "Fast", creature = art("frost_skier"), maps = {ID}, chance = .36, health = 1.1, damage = 1, speed = .95, money = 1.6,
+zombies.define("frost_skier", {base = "Fast", creature = art("frost_skier"), maps = {ID}, chance = .22, health = 1.1, damage = 1, speed = .95, money = 1.6,
   on_spawn = function(rec) rec.data.cd = .2 + rnd() * .7 end,
   on_tick = function(rec, dt)
     local d, h, z = rec.data, rec.creature, rec.z
@@ -86,20 +86,20 @@ zombies.define("frost_skier", {base = "Fast", creature = art("frost_skier"), map
       if d.cd > 0 then return end
       d.cd = .3
       local p, r = danger.nearest(rec.pos())
-      if not r or r < 340 or r > 1000 or z.Attacking then return end
+      if not r or r < 340 or r > 850 or z.Attacking or not danger.turn(rec.pos(), 2.2) then return end
       d.act, d.t, d.hit = "aim", 0, false
       hold(rec, 5) creatures.play(h, "tuck")
       local at, q = rec.pos(), p:K2_GetActorLocation()
       d.yaw = deg(atan(q.Y - at.Y, q.X - at.X))
-      d.lane = danger.warn({at = at, yaw = d.yaw, length = RUN, width = 120}, .85, {owner = "frost", aim = function(s, w)
-        if w.t < .5 and p:IsValid() and rec.z:IsValid() then local a, b = rec.pos(), p:K2_GetActorLocation() d.yaw = deg(atan(b.Y - a.Y, b.X - a.X)) s.yaw = d.yaw s.at.X, s.at.Y = a.X, a.Y end
+      d.lane = danger.warn({at = at, yaw = d.yaw, length = RUN, width = 120}, 1.15, {owner = "frost", aim = function(s, w)
+        if w.t < .4 and p:IsValid() and rec.z:IsValid() then local a, b = rec.pos(), p:K2_GetActorLocation() d.yaw = deg(atan(b.Y - a.Y, b.X - a.X)) s.yaw = d.yaw s.at.X, s.at.Y = a.X, a.Y end
       end})
       return
     end
     d.t = d.t + dt
     local a = rad(d.yaw)
     if d.act == "aim" then
-      if d.t > .85 then
+      if d.t > 1.15 then
         d.act, d.t, d.from = "run", 0, rec.pos()
         hold(rec, 1250) glide(rec, true) F.snd("Whoosh", rec.pos())
       end
@@ -107,10 +107,13 @@ zombies.define("frost_skier", {base = "Fast", creature = art("frost_skier"), map
       z.CharacterMovement.Velocity = {X = cos(a) * 1200, Y = sin(a) * 1200, Z = 0}
       z:K2_SetActorRotation({Pitch = 0, Yaw = d.yaw, Roll = 0}, false)
       local q = rec.pos()
+      local o = d.lane.s.at                                       -- the game pulls him towards you: he stays in the lane he painted
+      local side = (q.Y - o.Y) * cos(a) - (q.X - o.X) * sin(a)
+      if side > 3 or side < -3 then z:K2_SetActorLocation({X = q.X + sin(a) * side, Y = q.Y - cos(a) * side, Z = q.Z}, true, {}, false) q = rec.pos(true) end
       if (d.spray or 0) < bus.now then d.spray = bus.now + .06 puff({X = q.X - cos(a) * 60, Y = q.Y - sin(a) * 60, Z = q.Z - 45}, 4, {20, 44}, {60, 200}) end
       for _, p in ipairs(danger.players()) do
         local l = p:K2_GetActorLocation()
-        if not d.hit and (l.X - q.X) ^ 2 + (l.Y - q.Y) ^ 2 < 105 ^ 2 then d.hit = danger.hurt(p, 20, {by = rec, push = 700, from = {X = q.X - cos(a) * 60, Y = q.Y - sin(a) * 60}}) end
+        if not d.hit and (l.X - q.X) ^ 2 + (l.Y - q.Y) ^ 2 < 80 ^ 2 then d.hit = danger.hurt(p, 20, {by = rec, push = 700, from = {X = q.X - cos(a) * 60, Y = q.Y - sin(a) * 60}}) end
       end
       local gone = sqrt((q.X - d.from.X) ^ 2 + (q.Y - d.from.Y) ^ 2)
       if gone > RUN or d.t > 1.1 or d.t > .15 and gone < d.t * 350 then     -- the end of the line, or a wall

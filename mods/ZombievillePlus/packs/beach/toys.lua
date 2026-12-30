@@ -67,6 +67,10 @@ S.builders[#S.builders+1] = function(job)
   job(function() T.tub.duck = S.piece("duck", up(at, 38), 0, 1.3) end)
   for i = 1, 5 do job(function() local h = S.puppet("beach_piranha", up(at, -300), 0, 1.25) h.loop = "snap" h.show(false) T.tub.fish[i] = h end) end
 end
+S.stops[#S.stops+1] = function()
+  local u = T.tub
+  if u then u.state, u.t, u.used = "ready", 0, 0 for _, h in ipairs(u.fish) do h.show(false) end end
+end
 S.step("tub", function(dt)
   local u = T.tub
   u.t = u.t + dt
@@ -163,7 +167,10 @@ S.step("dj", function(dt)
     end end
     local count = 0
     for key, d in pairs(v.crowd) do local z = d.z count = count + 1
-      if not z:IsValid() or z.ZombieState ~= 2 then v.crowd[key] = nil
+      if not z:IsValid() or z.ZombieState ~= 2 then       -- shot mid-dance: give it its legs, its speed and its feet on the floor back
+        if z:IsValid() then z.CustomTimeDilation = 1 S.hold(z, false, "dance") if d.mesh and d.mesh:IsValid() then d.mesh:K2_SetRelativeLocation(d.base, false, {}, true) end end
+        if d.h then d.h.drop, d.h.fat, d.h.tall = nil, 1, 1 end
+        v.crowd[key] = nil
       else -- hop on the beat, turn on every other one
         local b = (B.now / BEAT + d.off) local n, f = floor(b), b % 1
         local yaw = d.yaw + (d.kind == 1 and (n * 90 + 90 * ease(f * 2.2)) or d.kind == 2 and 55 * sin(b * pi) or (n % 4 < 2 and 1 or -1) * 35 * sin(b * pi) + (n % 8 == 7 and 360 * ease(f) or 0))

@@ -71,7 +71,7 @@ zombies.define("carnival_car", {base = "Slow", creature = pack.art("carnival_car
     pop(p, "EVERYBODY OUT!", 34, nil, 80)
     fx.burst({X = p.X, Y = p.Y, Z = p.Z + 20}, {shape = {"smoke", "puff2"}, colors = {{.25, .24, .27}, {.4, .38, .4}}, count = 9, clump = 3, size = {60, 110}, speed = {60, 200}, up = 1.5, gravity = -80, drag = 2, life = {.9, 1.5}, grow = .8})
     fx.burst(p, {shape = "gear", colors = {{.5, .5, .55}, {.7, .5, .2}}, count = 6, size = {18, 30}, speed = {250, 520}, gravity = 1100, life = {.7, 1.1}, spin = {-600, 600}})
-    for i = 1, n do bus.after(.25 + i * .18, function() if R.map then let_out(ahead(p, y + i * 120, 95), rec.level) end end) end
+    for i = 1, n do bus.after(.25 + i * .18, function() if zcore.maps.here() == "carnevil" then let_out(ahead(p, y + i * 120, 95), rec.level) end end) end
   end})
 
 ---------------------------------------------------------------- the mime
@@ -136,7 +136,7 @@ zcore.hooks.on("/Script/Exodus.PlayerCharacter:Multicast_FireWeapon", function(s
 
 ---------------------------------------------------------------- the strongman
 local THROW = .57 * 1.15 -- the moment in his "special" animation when the barbell leaves his hands
-zombies.define("carnival_strongman", {base = "Slow", creature = pack.art("carnival_strongman"), maps = HERE, chance = .30, health = 1.25, speed = .95, damage = 1.2, money = 2.5,
+zombies.define("carnival_strongman", {base = "Slow", creature = pack.art("carnival_strongman"), maps = HERE, chance = .18, health = 1.25, speed = .95, damage = 1.2, money = 2.5,
   on_spawn = function(rec) rec.data.next = .8 + rnd() end,
   on_tick = function(rec, dt)
     local d = rec.data
@@ -162,7 +162,7 @@ zombies.define("carnival_strongman", {base = "Slow", creature = pack.art("carniv
     end
     if d.next > 0 then return end
     local _, l, far = player_near(rec.pos())
-    if not l or far < 240 or far > 1500 then d.next = .4 return end
+    if not l or far < 240 or far > 900 or not danger.turn(rec.pos(), 2.2) then d.next = .4 return end
     d.next, d.throw = 5.5 + rnd() * 2, THROW
     creatures.play(rec.creature, "special")
     if (d.said or 0) < 1 then d.said = 1 pop(rec.pos(), "CATCH!", 32, nil, 110) end

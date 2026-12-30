@@ -24,5 +24,5 @@ function C.heard()
   return found
 end
 B.every(1, function() if said and B.host() then put() end end)
-B.on("level", function() B.every(1, function() if said and B.host() then put() end end) end, "coop") -- timers end with the level
+
 return C

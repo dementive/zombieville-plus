@@ -314,7 +314,7 @@ M.gadget("beans", {name = "The Bean Machine", icon = "beans", price = 25000, up 
     for _, side in ipairs({0, 12, -12, 25, -25, 40, -40, 60, -60}) do  -- the farthest free landing place in that direction
       for d = far, far * .4, -100 do
         local x, y = at.X + cos(rad(yaw + side)) * d, at.Y + sin(rad(yaw + side)) * d
-        local z = zcore.missions.ground(x, y, 60)
+        local z = zcore.missions.inside(x, y, 60) and zcore.maps.walkable(x, y) and zcore.missions.ground(x, y, 60)
         if z then to = {X = x, Y = y, Z = z + (at.Z - (gear.ground(at.X, at.Y, at.Z) or at.Z - 50))} break end
       end
       if to then break end

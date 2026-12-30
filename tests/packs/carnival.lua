@@ -69,7 +69,8 @@ step(function() local a, r = my_polar() check(R.carousel.me == 1, "the fast disc
 step(function() zc_quiet(true) me_at(180, 5.6) R.train.a = 118 for i = -1, 1 do at_p("carnival_t", 180 + i * 7, 6.62) end end) wait(1.2)
 step(function() check(R.train.k and R.train.k > 0, "red lights at the crossing before the train comes", R.train.k) end) clip("train", 5)
 step(function() check((R.kills.train or 0) >= 3, "the train takes all three", R.kills.train) clear() end) wait(3)
-step(function() equal(R.train.k, 0, "the lights go out again") god(false) player().CurrentHealth = 250 me_at((R.train.a + 24) % 360, 6.62) end) wait_for(function() return R.train.ouch end, 5, "standing on the rails hurts") clip("train_me", 1)
+step(function() equal(R.train.k, 0, "the lights go out again") god(false) end) wait(.3)     -- the god loop may still have one refill on the way
+step(function() player().CurrentHealth = 250 me_at((R.train.a + 24) % 360, 6.62) end) wait_for(function() return R.train.ouch end, 5, "standing on the rails hurts") clip("train_me", 1)
 step(function() local _, r = my_polar() check(player().CurrentHealth < 235 and player().CurrentHealth > 120, "but does not kill", player().CurrentHealth) check(r < 7.1, "and the wall holds", r) god(true) end)
 
 ---------------------------------------------------------------- one thing in every slice

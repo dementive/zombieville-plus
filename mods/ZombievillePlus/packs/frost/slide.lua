@@ -311,5 +311,11 @@ function M.build()
   S.way = {ribbon("road1", S.track, S.home + 260, S.last, 380, "lane", false, .8, 2), ribbon("road2", S.track, S.first, S.home - 200, 380, "lane", false, .8, 2)}
 end
 function M.arrive() A.due, S.due, S.told = bus.now + 55 + rnd() * 25, bus.now + 60 + rnd() * 40, false end
-function M.leave() still() end
+function M.leave()                                             -- also the plow goes home: nobody wants to find it still on the road next mission
+  still()
+  if S.state ~= "parked" then
+    S.state, S.s = "parked", S.home
+    stand() S.box:SetCollisionEnabled(3) show(S.toy, true) bright(S.toy, 1.6) show(S.way[1], false) show(S.way[2], false)
+  end
+end
 function M.step(dt) if A.state == "warn" then A.gone = 0 end avalanche(dt) plow(dt) end

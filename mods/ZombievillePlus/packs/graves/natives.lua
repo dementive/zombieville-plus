@@ -152,10 +152,10 @@ zombies.define("graves_coffin", {base = "Basic", creature = art "coffin", maps =
       local step = 1150 * dt
       z:K2_SetActorLocation({X = q.X + cos(rad(d.yaw)) * step, Y = q.Y + sin(rad(d.yaw)) * step, Z = q.Z}, true, {}, false)
       z:K2_SetActorRotation({Pitch = 0, Yaw = d.yaw, Roll = 0}, false)
-      local n = rec.pos()
+      local n = rec.pos(true)                                  -- it has just moved
       local stuck = dt > 0 and G.flat(q, n) < step * .4
       if floor(d.t * 14) ~= d.puff then d.puff = floor(d.t * 14) fx.burst(low(rec), {preset = "dust", count = 1, speed = 40}) end
-      if not d.hit and danger.strike({at = n, radius = 85}, {damage = 20, by = rec, push = 850}) > 0 then d.hit = true G.snd("bell", n, .8, .8) camera.shake(.5, .2) end
+      if not d.hit and danger.strike({at = n, radius = 75}, {damage = 20, by = rec, push = 850}) > 0 then d.hit = true G.snd("bell", n, .8, .8) camera.shake(.5, .2) end
       if d.t > d.secs or stuck or d.hit then
         z.CharacterMovement:SetMovementMode(1, 0) G.calm(z, false)
         d.act, d.cd = nil, 4 + rnd() * 3
@@ -170,7 +170,7 @@ zombies.define("graves_coffin", {base = "Basic", creature = art "coffin", maps =
     d.cd = .3
     local at = rec.pos()
     local p, r = G.nearest(at)
-    if not p or r < 280 or r > 820 or z.Attacking then return end
+    if not p or r < 280 or r > 820 or z.Attacking or not danger.turn(at, 2.2) then return end
     local l = p:K2_GetActorLocation()
     d.yaw = deg(atan(l.Y - at.Y, l.X - at.X))
     if danger.wall(at, d.yaw, r) < r - 60 then return end
@@ -198,13 +198,13 @@ zombies.define("graves_scarecrow", {base = "Basic", creature = art "scarecrow", 
       if rec.gone or not G.here() then return end
       local a = creatures.part(rec.creature, "fuse") or rec.pos()
       a.Z = danger.ground({X = a.X, Y = a.Y, Z = a.Z + 20}) or a.Z
-      danger.warn({at = a, radius = 240}, wait - .85 > 0 and wait - .85 + .35 or .8, {owner = "graves", color = {1, .42, .04}, done = function(s) if not rec.gone then pop(rec, s.at) end end})
+      danger.warn({at = a, radius = 240}, max(1.1, wait - .5), {owner = "graves", color = {1, .42, .04}, done = function(s) if not rec.gone then pop(rec, s.at) end end})
     end)
   end})
 
 ---------------------------------------------------------------- Bog Dylan
 local GOO = {.16, .42, .05}
-zombies.define("graves_bog", {base = "Slow", creature = art "bog", maps = ONLY, chance = .45, health = 1.05, speed = .95, damage = 1.1, money = 1.6,
+zombies.define("graves_bog", {base = "Slow", creature = art "bog", maps = ONLY, chance = .22, health = 1.05, speed = .95, damage = 1.1, money = 1.6,
   on_spawn = function(rec) rec.creature.soft = .3 rec.data.cd = 2 + rnd() * 3 end,
   on_tick = function(rec, dt)
     local d = rec.data
@@ -226,7 +226,7 @@ zombies.define("graves_bog", {base = "Slow", creature = art "bog", maps = ONLY, 
           for i = 0, 2 do
             local k = i == 0 and 0 or 170
             local w = rnd() * 6.28
-            danger.lob{from = mouth, to = {X = l.X + v.X * .4 + cos(w) * k, Y = l.Y + v.Y * .4 + sin(w) * k, Z = l.Z}, secs = .95 + i * .12, height = 260, shape = "drop", color = {.30, .62, .10}, size = 62, trail = "slime", owner = "graves", warn = i == 0,
+            danger.lob{from = mouth, to = {X = l.X + v.X * .4 + cos(w) * k, Y = l.Y + v.Y * .4 + sin(w) * k, Z = l.Z}, secs = .95 + i * .12, height = 260, shape = "drop", color = {.30, .62, .10}, size = 62, trail = "slime", owner = "graves",
               radius = i == 0 and 120 or 80, damage = i == 0 and 12 or 5, by = rec, color_warn = {.35, .9, .08},
               on_land = function(a) fx.burst(a, {preset = "slime", count = 10}) G.snd("splat", a, .6) danger.zone{at = a, radius = i == 0 and 150 or 95, secs = 4.5, slow = .5, color = GOO, owner = "graves"} end}
           end
@@ -238,7 +238,7 @@ zombies.define("graves_bog", {base = "Slow", creature = art "bog", maps = ONLY, 
     if d.cd > 0 or busy(rec) or not G.host() or rec.z.Attacking then return end
     d.cd = .5
     local p, r = G.nearest(rec.pos())
-    if p and r > 260 and r < 900 then d.cd, d.spit = 5 + rnd() * 3, .42 G.speed(rec.z, "spit", .05) creatures.play(rec.creature, "hurt") G.snd("gurgle", rec.pos(), .9) end
+    if p and r > 260 and r < 850 and danger.turn(rec.pos(), 2.4) then d.cd, d.spit = 5 + rnd() * 3, .42 G.speed(rec.z, "spit", .05) creatures.play(rec.creature, "hurt") G.snd("gurgle", rec.pos(), .9) end
   end,
   on_death = function(rec, style)
     local a = low(rec, 10)

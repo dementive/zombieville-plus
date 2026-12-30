@@ -21,7 +21,7 @@ end
 local function say(n, text, color)
   local p = here(210)
   if not p then return end
-  if zcore.ui.pop then zcore.ui.pop(p, n .. " IN A ROW", {color = color, size = n >= 25 and 54 or 40, seconds = 1.6}) end
+  if zcore.ui.pop then zcore.ui.pop(p, n .. " IN A ROW", {color = color, size = n >= 25 and 54 or 40, seconds = 1.6, key = "streak"}) end
   if text then zcore.ui.toast(text, nil, {seconds = 3, color = color}) end
 end
 local function ring(color, size, life, grow)

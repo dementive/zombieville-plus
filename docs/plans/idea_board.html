@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zombieville idea board</title>
+<meta name="claude:search" content="A big list of feature ideas for a cartoon zombie game mod: modes, maps, enemies, bosses, weapons, power-ups and more. Mark each idea love, maybe or no, filter the list, and copy your picks.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;600;800&display=swap">
+<style>
+/* layout: one reading column; sticky filter bar; each idea is a row with number, text, size, three vote buttons */
+:root{
+  --bg:#e6ebe4; --card:#f8faf6; --ink:#241b33; --soft:#5d5670; --line:#c9d0c6;
+  --accent:#c2521b; --love:#2f7d4a; --maybe:#8a6a00; --no:#9b3b4a;
+  --love-bg:#dcefe0; --maybe-bg:#f3ebc8; --no-bg:#efdfe2;
+  --display:"Lilita One","Arial Black",sans-serif; --body:"Nunito",system-ui,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#17142a; --card:#221e3a; --ink:#eeeaf8; --soft:#aaa3c4; --line:#3a3459;
+  --accent:#ff9452; --love:#7fd79a; --maybe:#e8cd6a; --no:#f097a4;
+  --love-bg:#1f3a35; --maybe-bg:#3a3428; --no-bg:#2b2134; color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#17142a; --card:#221e3a; --ink:#eeeaf8; --soft:#aaa3c4; --line:#3a3459;
+  --accent:#ff9452; --love:#7fd79a; --maybe:#e8cd6a; --no:#f097a4;
+  --love-bg:#1f3a35; --maybe-bg:#3a3428; --no-bg:#2b2134; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--body)}
+main,header,.bar-in{max-width:880px;margin:0 auto;padding-left:16px;padding-right:16px}
+header{padding-top:28px;padding-bottom:12px}
+h1{font:400 clamp(30px,6vw,46px)/1.05 var(--display);margin:0 0 8px;color:var(--accent)}
+header p{margin:4px 0;max-width:66ch;color:var(--soft)}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:2px solid var(--line)}
+.bar-in{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:10px;padding-bottom:10px}
+select,input[type=search],button,textarea{font:inherit;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:8px;padding:6px 10px}
+button{cursor:pointer;font-weight:800}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+input[type=search]{flex:1 1 140px;min-width:0}
+label.chk{display:flex;gap:5px;align-items:center;font-weight:600}
+#copy{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+#count{flex-basis:100%;font-variant-numeric:tabular-nums;color:var(--soft);font-weight:600;font-size:13px}
+h2{font:400 26px/1.15 var(--display);margin:30px 0 2px}
+h2+p{margin:0 0 10px;color:var(--soft);max-width:66ch}
+ol{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px}
+li{display:grid;grid-template-columns:34px 1fr auto;gap:4px 10px;align-items:center;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:9px 12px}
+li[data-v=love]{background:var(--love-bg);border-color:var(--love)}
+li[data-v=maybe]{background:var(--maybe-bg);border-color:var(--maybe)}
+li[data-v=no]{background:var(--no-bg)}
+li[data-v=no] .txt{opacity:.6}
+.num{color:var(--soft);font-weight:800;font-variant-numeric:tabular-nums;font-size:13px}
+.txt b{font-weight:800;margin-right:6px}
+.tag{display:inline-block;font-size:11px;font-weight:800;border:1.5px solid var(--line);border-radius:5px;padding:0 5px;margin-left:4px;color:var(--soft);vertical-align:1px;white-space:nowrap}
+.star{color:var(--accent);margin-right:4px}
+.votes{display:flex;gap:4px}
+.votes button{padding:4px 9px;font-size:13px;color:var(--soft)}
+.votes button[aria-pressed=true][data-k=love]{background:var(--love);border-color:var(--love);color:var(--bg)}
+.votes button[aria-pressed=true][data-k=maybe]{background:var(--maybe);border-color:var(--maybe);color:var(--bg)}
+.votes button[aria-pressed=true][data-k=no]{background:var(--no);border-color:var(--no);color:var(--bg)}
+textarea{width:100%;min-height:110px}
+#out{display:none;margin-top:10px}
+#empty{display:none;color:var(--soft);padding:30px 0}
+footer{padding:24px 0 60px}
+[hidden]{display:none!important}
+@media (max-width:620px){li{grid-template-columns:30px 1fr}.votes{grid-column:2}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Zombieville idea board</h1>
+  <p>Press <b>Love</b>, <b>Maybe</b> or <b>No</b> on anything. Press it again to take it back. When you're done, tell Claude, or use <b>Copy my picks</b> and paste them into the chat.</p>
+  <p>Size: <b>S</b> small, <b>M</b> medium, <b>L</b> large, <b>XL</b> huge. <b>Needs test</b> means the game might not let us do it. <span class="star">★</span> marks Claude's favorites. Names are placeholders.</p>
+</header>
+<div class="bar"><div class="bar-in">
+  <select id="cat" aria-label="Jump to section"></select>
+  <select id="show" aria-label="Show"><option value="">All</option><option value="none">Not rated yet</option><option value="love">Love</option><option value="maybe">Maybe</option><option value="no">No</option></select>
+  <select id="size" aria-label="Size"><option value="">Any size</option><option>S</option><option>M</option><option>L</option><option>XL</option></select>
+  <input type="search" id="q" placeholder="Search" aria-label="Search">
+  <label class="chk"><input type="checkbox" id="fav"> ★ only</label>
+  <button id="copy">Copy my picks</button>
+  <div id="count" aria-live="polite"></div>
+</div></div>
+<main>
+  <div id="list"></div>
+  <p id="empty">Nothing matches these filters.</p>
+  <footer>
+    <h2>Your own ideas and notes</h2>
+    <p>Anything missing, or "number 12 but with geese". It saves as you type.</p>
+    <textarea id="notes" aria-label="Your own ideas and notes"></textarea>
+    <textarea id="out" aria-label="Your picks as text" readonly></textarea>
+  </footer>
+</main>
+<script>
+// one idea per line: title|what it is|size|flags   (* = favorite, ? = needs a test first)
+const DATA = [
+["New game modes","Different ways to play on the maps you already have.",`
+Last Chopper Out|Call the helicopter, survive the rush while it lands, escape with a cash bonus. A way to win a mission.|M|*
+Round mode|Numbered waves with a short breather to shop between them. "I got to round 31."|M|
+From Nothing|Start with a bat. Buy every gun during the run with money made in the run.|M|*
+Gun game|Every few kills your gun changes. The last one is a rubber chicken. Finish it to win.|M|*
+One bullet|One shot in the gun. A kill gives it back. A miss means the bat.|S|
+Road trip|One long run through all the maps. Escape one, the van drives you to the next, harder.|L|*
+Mutation run|After each wave pick 1 of 3 wild upgrades (exploding kills, bouncing bullets). Every run differs.|L|*
+King of the porch|A glowing spot pays double cash and moves every minute.|S|
+Defend the diner|The diner has a health bar. Do not let them eat the pie.|M|
+Ice cream convoy|A slow truck crosses the map and only moves while you stand near it.|M|
+Sandbag defense|Between waves, spend cash on turrets, fences and traps.|L|
+Rescue run|Survivors follow you in a line. Lead them to the chopper before they get snacked on.|M|
+Bank heist|Break into the Tycoon's vault and carry money bags back to the van while the alarm calls zombies.|M|
+Zombie golf|Bat zombies into holes. Par 3. Caddy commentary.|M|
+Score arcade|Chain of tiny arenas, three lives, score multiplier and silly prize rooms.|L|
+Lap race|Run a course with a horde behind you and race the ghost of your best time.|M|
+Bounty night|Named targets one after another, each with a gimmick. An arrow points the way.|S|
+One-type madness|A whole mission of only gnomes, or only penguins, or only babies.|S|
+Daily gauntlet|One try a day, same loadout and map for that date, your record on a board.|S|
+Couch versus|Split screen, 3 minutes, most kills wins. Pickups send trouble to the other player.|M|
+Play as the zombie|You are the zombie and you hunt little survivors.|XL|?
+`],
+["Maps inspired by classic Zombies","Our own layouts and names, built on what made each classic fun. None copies a Call of Duty map.",`
+The Last Outhouse|The Nacht idea: cramped ruined farmhouse, fog, no help. Pay to open the yard, barn and cellar.|L|*?
+Wiener Works|The factory idea: a sausage plant with teleporter pads that link back to a gun upgrade machine.|L|?
+Midnight Drive-In|The theater idea: a drive-in where the giant screen teleports you into the movie for a few seconds.|L|*
+Sunnyside Rest Home|The asylum idea: players start in two split halves and reunite by turning the power on.|L|?
+Mud Huts|The swamp idea: four shacks around a boardwalk hub, with mud that slows everybody.|M|
+School Bus Route|The bus idea: a bus drives between four stops. Miss it and you walk through the dark.|XL|?
+Dry Gulch|The buried town idea: a western ghost town with a big dim giant who smashes walls if you feed him candy.|L|
+Junkyard Titan|The giant robot idea: a huge mascot robot walks across the map and stomps whatever is under it.|L|*
+Tiki Temple Mini Golf|The jungle temple idea: mine cart, mud slide and a golf course with traps.|L|
+Dinky County Jail|The prison idea: build a hot-air balloon from parts to escape.|L|
+Trailer Park Space Center|The launch site idea: fuel a homemade rocket, then watch it leave.|L|
+Lighthouse Island|The frozen outpost idea: a wandering, very grumpy lighthouse keeper you should not have shot.|L|
+Penthouse Jumpers|The rooftop idea: towers joined by planks and window-washer lifts.|L|?
+Galaxy Mall 1987|The retro arcade idea: neon, roller rink, ticket counter prizes.|L|
+City Hall Lockdown|The government building idea: ride the elevator between three small floors.|L|?
+`],
+["Brand new maps","Each with a bold shape of its own, like the Skull and the Wheel.",`
+Splash Zone|Water park: slides fling you across, the wave pool washes zombies away.|L|
+Freight Train|Fight on the roofs of a moving train. Duck for signs and tunnels.|L|*
+Giant's Kitchen|You are tiny. Toasters launch you, the blender is best avoided.|L|*
+Lucky Strike Lanes|Bowling alley where giant balls roll down the lanes.|M|
+Volcano Luau|Tiki island where the lava slowly takes away ground.|L|
+Wreck-It Construction|Wrecking ball, wet cement, a porta-potty on a crane.|M|
+Petting Zoo|The animals got out. The llama is angry.|L|
+Prom Night|Dance floor that lights up, punch bowl, spotlight that makes you king or bait.|M|
+Baggage Claim|Airport with conveyor belts that carry you and the horde.|M|
+Black Friday|Superstore with shopping carts you can ride and falling shelves.|L|?
+Corn Maze|Tall corn, a scarecrow who moves, a tractor on the loose.|L|?
+Dino Museum|The big skeleton wakes up in stages during the run.|L|
+Big Game Stadium|Football field with a marching band and a halftime monster truck.|M|
+Cruise from Heck|Ship deck that tilts, so everything slides to one side.|L|?
+Candy Kingdom|Gumdrop hills, chocolate river, a gingerbread fort.|M|
+Moon Base Bingo|Retirement home on the moon. Low gravity and bingo calls that change the rules.|L|
+Castle Fun-Kenstein|A lab castle with lightning rods you can charge and a monster on the table.|L|
+Christmas Lights Lane|A street that competes for best decorations. Some of the reindeer bite.|M|
+Pirate Showdown|Two ships side by side, swing across on ropes, fire the cannons.|L|
+`],
+["Map machinery","The Zombies toys that make a map worth learning. These can go on old maps too.",`
+Pay-to-open areas|Gates and bridges that stay shut until you buy them during the run.|M|*?
+Power switch|Find it and throw it: lights, machines and traps come alive.|S|
+Paid traps|Electric fence, giant fan, flame jets. Pay, and enjoy 20 seconds of chaos.|S|
+Chalk wall guns|A chalk outline on a wall. Walk up, pay, take that exact gun.|S|
+Claw machine|Pay for a random silly weapon. Sometimes a plush bunny comes out, laughs, and the machine moves.|M|*
+Gun car wash|Drive your gun through for a stronger, shinier, renamed version.|M|?
+Soda machines|Temporary powers bought on the map, lost when you go down.|M|*
+Gumball machine|Cheap, random, one-use effect. Might be great, might be terrible.|S|
+Teleporter pads|Link two corners. Arriving zaps whatever stood on the pad.|M|
+Build-a-contraption|Find three parts, build a catapult, fan or zip line at a workbench.|M|
+Boarding up|Nail planks over choke points while zombies pull them off.|M|?
+Trampolines|Bounce over the horde and land with a thump.|S|
+Zip lines|Cross the map above their heads.|M|
+Mine cart|Ride a loop that runs over anything on the rails.|M|
+Breakable cover|Fences and stalls that the horde slowly knocks down.|M|
+Code vault|A locked door, a code hidden around the map, a big payday inside.|M|
+`],
+["Secrets and story","Reasons to poke everything.",`
+Map quest|A hidden multi-step secret on each map with a ridiculous finale and a reward.|L|*
+Real ending|Finish a quest: victory shot, your character celebrates, credits roll.|M|
+Grand quest|Finish every map's quest to open one last fight against whoever caused all this.|XL|
+Three rubber ducks|Find and shoot them all: disco lights and a surprise.|S|*
+Scattered notes|Short funny diary pages that tell how Zombieville went wrong.|S|
+Gnome king|Shoot eight hidden gnomes and their king comes to discuss it.|M|
+Town phone|It rings. Someone gives a clue, or tries to sell an extended warranty.|S|
+Golden shovel|Dig marked spots for cash, power-ups or an annoyed zombie.|S|
+Arcade cabinet|A tiny playable game hidden on one map.|L|?
+Secret cow level|A very specific ritual opens a field of furious cows.|L|
+`],
+["New zombies and creatures","On top of the eight freaks and the map locals.",`
+Raccoon burglar|Steals your gun and runs. Catch it to get the gun back plus its stash.|S|*
+Golden zombie|Runs away from you and spills money. Gone if you are slow.|S|*
+Three kids in a coat|A tall zombie that splits into three small ones.|S|
+Crate mimic|A weapon crate with teeth.|S|
+Hell poodles|Arrive in lightning bolts, fast and fluffy.|S|
+Car door Carl|Holds a car door as a shield. Get behind him.|S|
+Pogo Pete|Bounces over walls and lands on you.|S|
+Karaoke Karen|A shriek that blurs your screen.|S|
+Chili cook-off Chuck|Leaves a burning trail and pops.|S|
+DJ Revive|Spins a record and gets corpses back up. Take him first.|M|
+Night nurse|Heals the zombies around her.|S|
+Tube man|Flails wildly and knocks everybody over.|S|
+Balloon bunch|Floats in over everything until you pop the balloons.|M|
+Mascot suit|Kill the costume and an angrier guy climbs out.|S|
+Zombie bride|Throws a bouquet. Whoever it hits, the groomsmen chase.|S|
+Mole man|Tunnels under you and pops up behind.|S|
+Chicken swarm|Dozens of tiny angry birds.|M|
+Magnet Max|Your bullets curve to him.|M|
+Crawlers|Explosions take their legs, and they keep coming.|M|?
+Stink bug Steve|Leaves a green cloud when popped.|S|
+`],
+["Special rounds and random events","Surprises in the middle of a mission.",`
+Raining zombies|Parachutes and umbrellas. Shoot them before they land.|M|*
+Conga line|The horde dances in a line. Take out the leader and it falls apart.|S|*
+Ice cream truck|Jingles through and sells power-ups out of the window.|M|
+Pizza delivery|Protect the delivery guy long enough and you get a reward.|S|
+Piñata parade|Piñatas walk past. Break them for cash and candy.|S|
+Cash storm|Twenty seconds of money from the sky, and everybody wants it.|S|
+Black Friday stampede|A wall of shoppers runs from one side to the other.|S|
+Zombie wedding|Guests, cake, and a very upset couple.|M|
+Meteor shower|Marked spots, big booms, glowing zombies.|S|
+Twister|Picks up zombies, and maybe you, and throws them around.|S|
+Full moon|Some zombies turn into werewolves mid-fight.|M|
+Squirrel raid|They rob the soda machines. Chase them off or lose the drinks.|M|
+Evil twin|A copy of your character with your gun shows up.|M|
+Giant foot|Something enormous steps through now and then.|S|
+`],
+["Bosses","Seven fights exist. These would join them.",`
+The Groundskeeper|Wanders the map ignoring you until you shoot him. Then never stops.|M|*
+The Repo Man|Padlocks your crates and machines until you beat him or pay.|M|*
+Gramps on a scooter|Armored mobility scooter with a flamethrower.|M|
+HOA President|Fines you, puts up fences, summons the committee.|M|
+Big Baby|Throws rattles, cries shockwaves, needs a nap.|M|
+The Dentist|Giant drill. Nobody is ready.|M|
+Tag team wrestlers|Two bosses who slap hands and swap.|M|
+The King|Zombie rock star with a hip shake that launches you.|M|
+Porta-potty titan|You know what it throws.|M|
+The Mad Doctor|The one behind it all, with a lab and a final speech.|L|
+`],
+["Wonder weapons","Silly guns, the heart of Zombies. Found by claw machine, quest or shop.",`
+Grandpa's ray gun|Green blasts that splash. It also hurts you if you stand too close.|M|
+Jumper cables|Lightning that hops from zombie to zombie.|M|*
+Shrink ray|Makes them tiny. Then kick them.|M|*
+Whoopee cannon|One enormous blast that sends the whole crowd flying.|M|
+Love perfume|Sprayed zombies fight for you.|M|
+Pocket black hole|A portable potty portal that swallows everything nearby.|M|
+Chicken-izer|Turns a zombie into a chicken.|M|
+Plunger bow|Sticks a zombie to the next one and the next.|M|
+Bubble blaster|Zombies float away inside bubbles.|M|
+Anvil caller|Point, wait, clang.|S|
+Fish slapper|A huge tuna. Very wet, very strong.|M|?
+Zombie cannon|Vacuum one up and fire it at its friends.|M|
+Guitar axe|Every third swing is a power chord shockwave.|M|?
+Furniture ray|Turns zombies into lamps and chairs.|M|
+Four garden staffs|Sprinkler, leaf, torch and bug zapper, each earned by a quest.|L|
+`],
+["Power-ups","Glowing drops you walk over. Nothing to collect or manage.",`
+Big red button|Every ordinary zombie pops.|S|*
+Angry coffee|One-hit kills for 30 seconds.|S|*
+Full pockets|All your guns refilled.|S|
+Double coupon|Double money for 30 seconds.|S|
+Mystery pickle|Could be amazing. Could shrink you.|S|
+Giant mode|You grow huge and stomp.|S|
+Stinky cologne|Zombies ignore you for 15 seconds.|S|
+Time out|Everybody freezes but you.|S|
+Granny's minigun|A minigun for 20 seconds.|S|
+Fire sale|Claw machine and traps nearly free for a short while.|S|
+Band-aid bonanza|Full health for every player.|S|
+Turbo sneakers|Run very fast and bowl zombies over.|S|
+Duck army|Rubber ducks rain down and waddle into the horde.|S|
+`],
+["Sodas, ammo and abilities","Build a different character every run.",`
+Big Gulp|Soda: much more health.|S|
+Zoomy juice|Soda: run faster, longer.|S|
+Double fizz|Soda: every shot fires twice.|M|?
+Second wind seltzer|Soda: get up once after going down.|M|
+Belly flop cola|Soda: explosions can't hurt you, and you can dive-bomb.|M|?
+Static shock soda|Soda: zap everything near you when bitten.|S|
+Sniffer soda|Soda: kills drop more money and ammo.|S|
+Mystery mega can|Soda: a random one of the others, at half price.|S|
+Ammo flavors|Add fire, ice, zap or "turns to confetti" to a gun.|M|
+Ultimate move|A big ability that charges with kills: earthquake stomp, air horn, turbo burp.|M|
+Card deck|Pick five one-use boosts in town and play them when you want.|M|
+Gadget upgrades|Pick one of three twists for each Black Market gadget.|M|
+`],
+["Buddies and characters","Friends, pets and people.",`
+Survivor buddy|Hire a town character who follows you and shoots.|M|
+Fetch the dog|A dog that brings you power-ups and money.|M|*
+Grenade chicken|A pet hen that lays explosive eggs.|S|
+Pet dress-up|Hats and outfits for Stabby and Sir Honksalot.|S|
+Pet evolution|Pets level up and change shape.|M|
+Radio host|Doctor Static comments on your run in pop-up messages.|S|
+Pizza drone|Call in a delivery that heals.|S|
+Tame a mini boss|Beat it, then ride it for a minute.|L|?
+Zombie pal|A friendly zombie you feed who grows over many runs.|M|
+New characters|Mascot, astronaut, lunch lady, mall Santa, hot dog costume.|M|
+`],
+["Town","Make home worth coming back to.",`
+Newspaper|After each run, a front page with a silly headline about what you did.|S|*
+Town grows|New buildings and people appear as you hit milestones.|L|
+Trophy museum|Stuffed boss heads and your records on display.|M|*
+Town under siege|Now and then the town itself gets attacked.|M|
+Holiday town|Decorations and special zombies on real holidays.|M|
+Your tombstones|A little graveyard with one stone for each death, with an epitaph.|S|
+Hat shop|Buy hats, glasses and capes for your character.|M|
+Shooting range|Try any gun on dummy zombies.|S|
+Your own house|Decorate it with what you earn.|L|
+Diner meals|Eat before a mission for a one-run bonus.|S|
+Prize wheel|One cheap spin per visit.|S|
+Fishing pond|Catch fish, boots and the odd zombie.|M|
+Arcade hall|Small games for cash.|L|?
+Zombie album|A collection book of every named zombie you have met.|M|
+`],
+["Style and bragging","Things to earn and show off.",`
+Gun paint jobs|Gold, pizza, flames, earned by kills with that gun.|M|?
+Gun mastery|Each gun levels up and gets its own small bonus.|M|
+Kill effects|Buy confetti, bubbles or fireworks for your kills.|S|
+Footstep trails|Leave sparks, flowers or slime.|S|
+Victory dance|Your character dances after a boss.|M|?
+Map medals|Bronze, silver and gold goals on every map.|M|
+Season track|A free reward ladder that fills as you play.|M|
+`],
+["Two players and more","Couch and online co-op.",`
+Helpful ghost|A dead player floats around and spooks or slows zombies.|S|*
+Zombie comeback|A dead friend returns as a zombie and earns life back by biting others.|L|?
+Tied together|A rope joins you and trips every zombie it touches.|M|
+Combo attacks|One freezes, the other shatters, and you both get a bonus.|M|
+Hot potato|A bomb you pass back and forth, then throw.|S|
+Slapstick friendly fire|Shooting your friend bounces them around but does no harm.|S|
+Jobs for two|Medic, mechanic, bruiser: each with a special trick.|M|
+Cash gifts|Hand your friend money.|S|
+Online reviving|The couch revive, for online games.|M|?
+Four on the couch|Three or four players on one screen.|L|?
+`],
+["Moves, rides and chaos","Feel and nonsense.",`
+Dodge roll|Roll through the horde.|M|?
+Shove|Push everybody back when surrounded. A short rest before the next.|S|*
+Grab and throw|Pick up a zombie and use it as a bowling ball.|M|?
+Ride the mower|Drive it over the lawn and the neighbors.|M|?
+Wonder truck|A truck you drive, repair and bolt upgrades onto.|L|?
+Shopping cart|Jump in and roll downhill through the crowd.|M|?
+Mounted turrets|Hop on and spin it up.|S|
+Chaos mode|A random silly effect every 30 seconds.|S|
+Mission wheel|A wheel spins at the start and picks a twist and a bonus.|S|
+Zombie chatter|Speech bubbles: "Is this about the lawn?"|S|
+Hero one-liners|Your character quips in little bubbles.|S|
+Big announcer words|Huge silly lettering for streaks, power-ups and rounds.|S|
+Last-kill slow motion|The final zombie of a wave flies in slow motion.|S|
+Photo mode|Freeze time, move the camera, pull a pose.|M|
+Over-the-shoulder view|A close third-person way to play.|XL|?
+New music and voices|Our own songs and sound effects.|M|?
+`]
+];
+
+const $ = id => document.getElementById(id);
+const KEY = "zv-idea-board";
+const LABEL = {love:"Love", maybe:"Maybe", no:"No"};
+let state = {votes:{}, notes:""};
+try { Object.assign(state, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch(e) {}
+
+const ideas = [];
+const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+let n = 0;
+DATA.forEach(([name, blurb, text], c) => {
+  const sec = document.createElement("section"); sec.id = "s" + c;
+  const h = document.createElement("h2"); h.textContent = name;
+  const p = document.createElement("p"); p.textContent = blurb;
+  const ol = document.createElement("ol");
+  sec.append(h, p, ol);
+  text.trim().split("\n").forEach(line => {
+    const [title, desc, size, flags = ""] = line.split("|");
+    const idea = {id:slug(title), n:++n, title, desc, size, fav:flags.includes("*"), test:flags.includes("?"), section:name};
+    const li = document.createElement("li");
+    li.innerHTML = '<span class="num"></span><div class="txt"></div><div class="votes"></div>';
+    li.querySelector(".num").textContent = idea.n;
+    const t = li.querySelector(".txt");
+    if (idea.fav) { const s = document.createElement("span"); s.className = "star"; s.textContent = "★"; s.title = "Claude's favorite"; t.append(s); }
+    const b = document.createElement("b"); b.textContent = title;
+    t.append(b, desc + " ");
+    for (const tag of [size, idea.test ? "Needs test" : null]) if (tag) { const s = document.createElement("span"); s.className = "tag"; s.textContent = tag; t.append(s); }
+    for (const k of ["love","maybe","no"]) {
+      const btn = document.createElement("button");
+      btn.type = "button"; btn.dataset.k = k; btn.textContent = LABEL[k];
+      btn.setAttribute("aria-label", LABEL[k] + ": " + title);
+      btn.onclick = () => {
+        if (state.votes[idea.id] === k) delete state.votes[idea.id]; else state.votes[idea.id] = k;
+        paint(idea); tally(); save(idea.id);
+      };
+      li.querySelector(".votes").append(btn);
+    }
+    idea.li = li; idea.sec = sec; ol.append(li); ideas.push(idea);
+  });
+  $("list").append(sec);
+});
+$("cat").append(new Option("Jump to…", ""), ...DATA.map((d, i) => new Option(d[0], "s" + i)));
+
+function paint(i) {
+  const v = state.votes[i.id] || "";
+  i.li.dataset.v = v;
+  i.li.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === v));
+}
+let saved = "";
+function tally() {
+  const c = {love:0, maybe:0, no:0};
+  ideas.forEach(i => { const v = state.votes[i.id]; if (v) c[v]++; });
+  $("count").textContent = `${ideas.length} ideas · ${c.love} love · ${c.maybe} maybe · ${c.no} no · ${ideas.length - c.love - c.maybe - c.no} left${saved}`;
+}
+function filter() {
+  const show = $("show").value, size = $("size").value, q = $("q").value.trim().toLowerCase(), fav = $("fav").checked;
+  let any = 0;
+  ideas.forEach(i => {
+    const v = state.votes[i.id] || "none";
+    const ok = (!show || v === show) && (!size || i.size === size) && (!fav || i.fav) && (!q || (i.title + " " + i.desc + " " + i.section).toLowerCase().includes(q));
+    i.li.hidden = !ok; if (ok) any++;
+  });
+  document.querySelectorAll("#list section").forEach(s => s.hidden = !s.querySelector("li:not([hidden])"));
+  $("empty").style.display = any ? "none" : "block";
+}
+["show","size","q","fav"].forEach(id => $(id).addEventListener("input", filter));
+$("cat").onchange = () => {
+  const s = $($("cat").value); $("cat").value = "";
+  if (s) window.scrollTo({top: s.getBoundingClientRect().top + window.scrollY - document.querySelector(".bar").offsetHeight - 8});
+};
+
+function picks() {
+  const out = [];
+  for (const k of ["love","maybe","no"]) {
+    const list = ideas.filter(i => state.votes[i.id] === k);
+    if (list.length) out.push(LABEL[k].toUpperCase() + ": " + list.map(i => i.n + " " + i.title).join(", "));
+  }
+  if (state.notes.trim()) out.push("NOTES: " + state.notes.trim());
+  return out.join("\n") || "No picks yet.";
+}
+$("copy").onclick = async () => {
+  const text = picks();
+  try { await navigator.clipboard.writeText(text); $("copy").textContent = "Copied"; }
+  catch(e) { const o = $("out"); o.value = text; o.style.display = "block"; o.focus(); o.select(); $("copy").textContent = "Select and copy below"; }
+  setTimeout(() => $("copy").textContent = "Copy my picks", 2500);
+};
+
+// saving: this browser at once, the shared database (which Claude can read) a moment later
+let doc = null, ready = false, timer = 0, chain = Promise.resolve();
+const touched = new Set();
+function save(what) {
+  touched.add(what);
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e) {}
+  clearTimeout(timer); timer = setTimeout(push, 500);
+}
+function push() {
+  if (!doc || !ready) return;
+  const copy = {votes:{...state.votes}, notes:state.notes, picks:picks()};
+  chain = chain.then(() => doc.set(copy)).then(() => saved = " · saved", () => saved = " · saved on this device only").then(tally);
+}
+$("notes").value = state.notes;
+$("notes").oninput = () => { state.notes = $("notes").value; save("notes"); };
+ideas.forEach(paint); tally();
+
+(async () => {
+  const db = await (window.claude?.use?.("db") ?? null);
+  if (!db) return;
+  doc = db.doc("board/state");
+  const snap = await doc.get();
+  if (snap.exists) {
+    // what is stored wins, except for what was pressed while we were still loading
+    const d = snap.data(), votes = {...(d.votes || {})};
+    for (const id of touched) if (id !== "notes") { if (state.votes[id]) votes[id] = state.votes[id]; else delete votes[id]; }
+    state.votes = votes;
+    if (!touched.has("notes")) { state.notes = d.notes || ""; $("notes").value = state.notes; }
+    ideas.forEach(paint); filter();
+  }
+  ready = true; tally();
+  if (touched.size || (!snap.exists && (Object.keys(state.votes).length || state.notes))) push();
+})().catch(() => { saved = " · saved on this device only"; tally(); });
+</script>
+</body>
+</html>

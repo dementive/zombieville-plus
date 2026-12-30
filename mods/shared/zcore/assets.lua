@@ -222,6 +222,8 @@ function A.creature(path)
   creatures[path] = d
   return d
 end
+-- A level that is loaded again takes everything in it along. Nothing from the old one may be asked again, not even whether it is still there.
+require("zcore.bus").on("level", function() holder, houses, GLOW = nil, nil, nil for k in pairs(textures) do textures[k] = nil end end, "assets")
 -- forget(): drop everything loaded from files, so changed art is read again (for working on art in an open lab).
 function A.forget() for _, t in ipairs({textures, models, creatures}) do for k in pairs(t) do t[k] = nil end end end
 

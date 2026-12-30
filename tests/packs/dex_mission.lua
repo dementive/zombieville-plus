@@ -1,0 +1,43 @@
+-- A whole round: buy and pocket in town, the gun arrives on the mission, dying gives the own gun back, the next mission arms it again.
+--   python tools/ztest.py run tests/packs/dex_mission.lua --mode null --start town --timeout 300
+assert(loadfile(ZMOD .. "/tests/dex_kit.lua", "t", _ENV))()
+local own
+local function gun(slot) local w = player().EquippedWeapons[slot + 1] return w:IsValid() and w.MyEnum or -1 end
+local function records() local n = 0 for _ in pairs(zcore.dex.live) do n = n + 1 end return n end
+dex_start()
+step(function()
+  own = gun(0)
+  note("own gun in slot 1", own)
+  zcore.dex.carry("chrono", 1)
+end)
+wait(1)
+step(function() equal(zcore.dex.holding(player(), 0), "chrono", "in hand in town right after choosing it") end)
+step(function() deploy() end)
+wait_for(function() return zcore.bus.in_mission end, 40, "the mission")
+wait(4)
+step(function()
+  zc_quiet(true)
+  equal(zcore.dex.holding(player(), 0), "chrono", "armed on the mission")
+  equal(gun(0), 28, "on the borrowed gun")
+  equal(player().EquippedWeapons[1].CurrentAmmo, 12, "full")
+  equal(player().EquippedWeapons[1].Damage, 0, "harmless")
+end)
+step(function() player().CurrentHealth = 0 player():SR_Die() end)
+wait_for(function() return zcore.bus.in_town end, 60, "back in town")
+wait(3)
+step(function()
+  equal(gun(0), own, "the own gun is back")
+  equal(records(), 0, "nothing of ours is still tracked")
+  if player().EquippedWeapons[1]:IsValid() then
+    check(not player().EquippedWeapons[1].RHandMesh.bHiddenInGame, "and it can be seen")
+  end
+end)
+wait(3)
+step(function() deploy() end)
+wait_for(function() return zcore.bus.in_mission end, 40, "the second mission")
+wait(4)
+step(function()
+  equal(zcore.dex.holding(player(), 0), "chrono", "armed again")
+  equal(records(), 1, "once")
+  check(next(zcore.bus.errors) == nil, "no errors", next(zcore.bus.errors))
+end)

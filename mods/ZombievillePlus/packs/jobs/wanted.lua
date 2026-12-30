@@ -48,7 +48,7 @@ Z.define("jobs_bertha", {base = "Boomer", scale = 1.65, health = 2.2, damage = 2
   on_death = function(rec)
     local at = ground(rec)
     fame(rec)
-    danger.warn({at = at, radius = 430}, 1.25, {damage = 90, push = 1200, owner = "jobs_wanted", done = function()
+    danger.warn({at = at, radius = 430}, 1.6, {damage = 90, push = 1200, owner = "jobs_wanted", done = function()
       for i = 0, 5 do local a = i * 1.047 fx.play("NS_Explosion", {X = at.X + math.cos(a) * 200, Y = at.Y + math.sin(a) * 200, Z = at.Z + 50}, {scale = 1.2}) end
       M.sound("BoomerExplosion/BoomerDeath", at) zcore.camera.shake(2, .6)
       for _, z in ipairs(M.living()) do if M.dist(z:K2_GetActorLocation(), at) < 450 then Z.kill({z = z}, "explode") end end

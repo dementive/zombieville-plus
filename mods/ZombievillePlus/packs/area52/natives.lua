@@ -18,11 +18,13 @@ local function hand(rec) return {z = rec.z, a = rec.z:GetAddress(), rec = rec, b
 ---------------------------------------------------------------- the jockey and the grey
 zombies.define("area52_jockey", {base = "Basic", creature = pack.art("creatures/area52_jockey"), health = 1.5, damage = 1.1, speed = 1.2, money = 1.5, chance = .17, maps = ONLY,
   on_death = function(rec, style)
-    local at, level = rec.pos(), UEHelpers.GetGameModeBase().DifficultyLevel
-    if style == "freeze" then return end
+    local g = UEHelpers.GetGameModeBase()
+    if style == "freeze" or not g:IsValid() then return end
+    local at, level = rec.pos(), g.DifficultyLevel
     local r = rec.z:K2_GetActorRotation().Yaw
     local whole = style == "normal" or style == "axe" or style == "burn" or style == "energy"
     bus.after(whole and .36 or .05, function()
+      if maps.here() ~= "area52" then return end                -- the mission may have ended meanwhile
       local k = whole and 85 or 0
       zombies.spawn("area52_grey", {X = at.X + cos(rad(r)) * k, Y = at.Y + sin(rad(r)) * k, Z = at.Z}, {level = level})
     end)
@@ -47,7 +49,7 @@ zombies.define("area52_grey", {base = "Fast", creature = pack.art("creatures/are
   end})
 
 ---------------------------------------------------------------- the cow
-zombies.define("area52_cow", {base = "Slow", creature = pack.art("creatures/area52_cow"), health = .85, damage = 1.1, speed = 1.1, money = 1.3, chance = .4, maps = ONLY,
+zombies.define("area52_cow", {base = "Slow", creature = pack.art("creatures/area52_cow"), health = .85, damage = 1.1, speed = 1.1, money = 1.3, chance = .22, maps = ONLY,
   on_spawn = function(rec) rec.data.milk = 3 + rnd() * 4 end,
   on_tick = function(rec, dt)
     local d = rec.data
@@ -56,7 +58,7 @@ zombies.define("area52_cow", {base = "Slow", creature = pack.art("creatures/area
     d.milk = .5
     local at = rec.pos()
     local p, far = danger.nearest(at)
-    if not p or far < 260 or far > 950 or rec.creature.dead then return end
+    if not p or far < 260 or far > 850 or rec.creature.dead or not danger.turn(at, 2.2) then return end
     d.milk = 7 + rnd() * 4
     creatures.play(rec.creature, "special")
     gear.hold(hand(rec), 1.05)
@@ -95,9 +97,8 @@ zombies.define("area52_cactus", {base = "Slow", creature = pack.art("creatures/a
   on_tick = function(rec)
     local d = rec.data
     if not d.asleep then return end
-    if rec.age > .9 and not d.hold then
-      creatures.play(rec.creature, "asleep")
-      d.hold = hand(rec)
+    if rec.age > .9 and not (d.hold and gear.holding(d.hold.a)) then     -- again after a push or a beam has let go of a sleeper
+      if not d.hold then creatures.play(rec.creature, "asleep") d.hold = hand(rec) end
       gear.hold(d.hold, 1e6, function(_, h) h.vx, h.vy, h.yaw = 0, 0, d.yaw end)
     end
     if rec.age > 1.4 then local _, far = danger.nearest(rec.pos()) if far and far < WAKE then wake(rec) end end
@@ -168,6 +169,8 @@ zombies.define("area52_hazmat", {base = "Boomer", creature = pack.art("creatures
   end,
   on_spawn = function(rec) suits[#suits+1] = rec end,
   on_death = goo})
+
+bus.on("level", function() suits, sleepers = {}, {} end)
 
 ---------------------------------------------------------------- the coyote
 zombies.define("area52_coyote", {base = "Fast", creature = pack.art("creatures/area52_coyote"), health = .7, damage = .8, speed = 1.18, money = 1.1, chance = .35, maps = ONLY,

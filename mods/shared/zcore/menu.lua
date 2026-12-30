@@ -84,6 +84,7 @@ function M.open(o)
   local PW, PH = 489, max(697, min(H, 740))
   local X = panel and (1920 - W - 22 - PW) / 2 or (1920 - W) / 2
   local Y = max(150, (1080 - H) / 2 + 40)
+  local born = os.clock()
   local m = {at = o.at or 1, top = 1, open = true, items = {}, tab = o.tab or 1, parent = U.open_menu}
   if m.parent then m.parent.g.show(false) m.parent.dark.show(false) else hud(false) end
   m.dark = U.box(nil, {x = 0, y = 0, w = 6000, h = 4000, color = {0, 0, 0, o.pause and .6 or .45}, radius = 0, anchor = "center", z = 80})
@@ -148,6 +149,7 @@ function M.open(o)
     elseif e.owned then s, col = e.owned == true and "OWNED" or e.owned, {.75, .78, .82}
     elseif e.price and not e.levels then s, col = money.text(e.price), money.get() >= e.price and {.42, .72, .12} or RED
     elseif e.note then s, col = e.note, e.note_color or GOLD end
+    if s == "" then s = nil end                      -- "in use" without a word to say: the green frame says it, no empty bar over the picture
     if s and not c.strip then
       c.strip = U.box(c.g, {x = 6, y = 106, w = 132, h = 32, radius = 8, color = {0, 0, 0, .74}, z = 2})
       c.tag = U.text(c.g, "", {x = 72, y = 109, size = 19, font = "regular", align = "center", outline = 2, z = 3})
@@ -400,6 +402,7 @@ function M.open(o)
         if not money.spend(e.price) then U.sound("fail") return end
         U.sound(e.price >= 10000 and "bigmoney" or "money")
         B.guard(m, "menu buy", e.buy, e, m) done()
+        require("zcore.save").now()                              -- the game saves the money at once: what it bought must be on disk as well
         return
       end
     end
@@ -479,6 +482,8 @@ function M.open(o)
     if k == "Up" or k == "W" or k == "Gamepad_DPad_Up" or k == "Gamepad_LeftStick_Up" then go(-COLS)
     elseif k == "Down" or k == "S" or k == "Gamepad_DPad_Down" or k == "Gamepad_LeftStick_Down" then go(COLS)
     elseif k == "MouseScrollUp" then scroll(-1) elseif k == "MouseScrollDown" then scroll(1)
+    elseif k == "E" and os.clock() - born < .4 then        -- E opens a stand and E picks: a double tap must not buy something
+    elseif os.clock() - born < (o.settle or 0) then        -- a menu that pops up in the middle of the shooting must not take the next shot as an answer
     elseif k == "Enter" or k == "SpaceBar" or k == "E" or k == "Gamepad_FaceButton_Bottom" then m.pick()
     elseif k == "LeftMouseButton" then click()
     elseif k == "Escape" or k == "BackSpace" or k == "RightMouseButton" or k == "Gamepad_FaceButton_Right" then

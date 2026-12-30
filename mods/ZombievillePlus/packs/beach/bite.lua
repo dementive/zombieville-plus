@@ -117,6 +117,8 @@ S.builders[#S.builders+1] = function(job)
   for i, q in ipairs(P.tidesigns) do job(function() K.signs[i] = S.piece("tidesign", S.at(q[1], q[2]), q[3]) end) end
   for i, q in ipairs(P.floats) do job(function() local p = S.piece(q[1], S.at(q[2], q[3]), q[4], q[5]) p.home, p.turn = p.at, q[4] K.floats[i] = p end) end
 end
+S.stops[#S.stops+1] = function() local c = K.chest if c then c.held, c.all, c.wave, c.want = 0, 0, 0, 0 end end
+
 local WAVES = {{"floatie", "floatie", "crab"}, {"surfer", "floatie", "floatie"}, {"tourist", "floatie", "crab", "floatie"}}
 local function board(n) if not S.host() then return end
   local from = rnd() * 360

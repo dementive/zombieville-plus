@@ -457,7 +457,10 @@ function F.install()
   F.installed = true
   local B = require("zcore.bus")
   B.on("tick", F.step, "fx")
-  B.on("level", function() F.live, F.loops, holder, systems, marks, spare, lamps = {}, {}, nil, nil, {}, {}, {} end, "fx")
+  B.on("level", function()
+    F.live, F.loops, holder, pools, systems, marks, spare, lamps = {}, {}, nil, nil, nil, {}, {}, {}
+    for _, w in ipairs(waiting) do w.got = nil end          -- still wanted, but the pieces made so far went with the old level
+  end, "fx")
 end
 -- Ready-made looks: fx.burst(where, {preset="slime", count=20}). Colours come from the game's own palette.
 F.presets = {

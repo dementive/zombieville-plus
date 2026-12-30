@@ -59,6 +59,7 @@ local function new_body(d)
   return b
 end
 local function store(path, b)
+  b.mat = nil                                       -- only for building: every zombie that wears the body brings its own
   local l = bodies[path] or {}
   bodies[path] = l
   l[#l+1] = b
@@ -73,13 +74,12 @@ local function piece(j)                                         -- one small pie
   if j.i < #d.parts then j.i = j.i + 1 A.prepare(d.parts[j.i]) return false end
   owner()
   if j.body and j.body.keeper ~= keeper then j.body = nil end
-  if j.body then
-    add_part(d, j.body, true)
-    if #j.body.parts == #d.parts then store(j.path, j.body) j.body = nil end
-    return false
+  if not j.body then
+    if #(bodies[j.path] or {}) >= j.n then return true end
+    j.body = empty_body(d)        -- and its first part at once: nothing but a part keeps the material from being swept away
   end
-  if #(bodies[j.path] or {}) >= j.n then return true end
-  j.body = empty_body(d)
+  add_part(d, j.body, true)
+  if #j.body.parts == #d.parts then store(j.path, j.body) j.body = nil end
   return false
 end
 local function work()

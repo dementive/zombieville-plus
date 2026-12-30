@@ -284,6 +284,7 @@ local function on_kill_after(_, z)
     if rec.creature then C.die(rec.creature, d.style) end
     local p = rec.pos()
     for _, c in ipairs(rec.worn) do if c:IsValid() then c:K2_DestroyComponent(c) end end
+    rec.worn = {}                                             -- once only: by the time the body goes back to the pool these may be anything
     for _, g in ipairs(rec.gear or {}) do fx.burst({X = p.X, Y = p.Y, Z = p.Z + 60}, {solid = g, count = 1, size = 1, speed = {250, 420}, up = 2, gravity = 1000, life = 1.6, floor = p.Z - 80, bounce = .4}) end
     call(rec, "on_death", d.style)
     B.emit("kill", rec, d.style)

@@ -19,15 +19,22 @@ local function out(v, pad)
   error("cannot save a " .. t)
 end
 -- open(path): choose the file (the main mod does this). A damaged file is kept aside as .bad and a fresh one started.
-function S.open(path)
-  S.file = path
+local function read(path)
   local f = io.open(path, "rb")
-  if not f then S.data = {} return end
+  if not f then return nil, false end
   local text = f:read("a") f:close()
   local fn = load(text, "=save", "t", {})
   local ok, d = pcall(fn or error)
-  if ok and type(d) == "table" then S.data = d
-  else os.remove(path .. ".bad") os.rename(path, path .. ".bad") S.data = {} B.log("save file was damaged; kept as " .. path .. ".bad") end
+  return ok and type(d) == "table" and d or nil, true
+end
+function S.open(path)
+  S.file = path
+  local d, there = read(path)
+  if d then S.data = d return end
+  if there then os.remove(path .. ".bad") os.rename(path, path .. ".bad") B.log("save file was damaged; kept as " .. path .. ".bad") end
+  local spare = read(path .. ".new")                          -- the game may have died between writing the new file and naming it
+  if spare then B.log("progress taken from " .. path .. ".new") end
+  S.data = spare or {}
 end
 local function fill(t, d) for k, v in pairs(d) do if t[k] == nil then if type(v) == "table" then t[k] = fill({}, v) else t[k] = v end elseif type(v) == "table" and type(t[k]) == "table" then fill(t[k], v) end end return t end
 function S.get(name, defaults)
@@ -49,4 +56,5 @@ end
 local t = 0
 B.on("tick", function(dt) t = t + dt if t > 3 then t = 0 if S.dirty then S.now() end end end, "save")
 B.on("mission_end", function() if S.dirty then S.now() end end, "save")
+B.on("stop", function() if S.dirty then S.now() end end, "save")
 return S

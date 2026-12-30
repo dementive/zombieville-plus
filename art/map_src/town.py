@@ -14,7 +14,7 @@ def map_board():
     paint(chunk((.10, 2.66, 1.42), (0, 0, 1.28), bevel=.03), "cloth", CORK)
     for z in (.55, 2.01): paint(chunk((.17, 2.86, .11), (.01, 0, z), bevel=.02), "wood", WOOD)
     # the sign hangs in front of the roof's edge, so the roof never covers the letters from the game's high camera
-    paint(chunk((.12, 3.05, .74), (.56, 0, 2.62), bevel=.04), "wood", PLANK); paint(text("MAPS", .66, .03, (.63, 0, 2.62)), "wood", (.03, .16, .08))
+    paint(chunk((.12, 3.05, .74), (.56, 0, 2.62), bevel=.04), "wood", PLANK); paint(text("PLAY", .66, .03, (.63, 0, 2.62)), "wood", (.03, .16, .08))
     for s in (1, -1): paint(chunk((.56, .10, .10), (.28, s * 1.35, 2.62), bevel=.02), "wood", DARKWOOD)
     corrugated(3.3, 1.0, (.02, 0, 2.84), (0, -.20, 0))
     # the map itself: paper, grass, roads, houses

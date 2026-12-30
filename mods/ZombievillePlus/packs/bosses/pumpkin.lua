@@ -52,14 +52,14 @@ bosses.define("bosses_pumpkin", {
       f.play("roots")
       f.at(.5, function() f.boom(f.ahead(120), 1.2) f.sound("Grenade/GrenadeBounceMeta", 1, .5) end)
       local n = 4 + 2 * f.phase
-      for i = 0, n - 1 do f.at(.55 + i * .23, function() root(f, f.target_pos(.12), .62) if f.last and i % 3 == 0 then local p = f.target_pos(.7) root(f, p, .72) end end) end
+      for i = 0, n - 1 do f.at(.55 + i * .23, function() root(f, f.target_pos(.12), .75) if f.last and i % 3 == 0 then local p = f.target_pos(.7) root(f, p, .85) end end) end
       return .55 + n * .23 + .7
     end},
     -- the vine comes round once, all the way in front of him
     {name = "whip", max = 560, weight = 3, cool = 4, run = function(f)
       local function crack(t0)
         local yaw
-        f.at(t0, function() f.play("whip") yaw = f.aim(.05) f.warn({at = f.pos(), yaw = yaw, radius = 520, degrees = 170}, .80, {damage = 2.6, push = 900, done = function()
+        f.at(t0, function() f.play("whip") yaw = f.aim(.05) f.warn({at = f.pos(), yaw = yaw, radius = 520, degrees = 170}, 1.0, {damage = 2.6, push = 900, done = function()
           f.sound("SilencedPistol/SilencedPistolShot_Meta", 1.5, .8) fx.burst(f.ahead(330), {preset = "leaves", count = 14, radius = 180}) zcore.camera.shake(.45, .2)
         end}) end)
         f.during(t0, t0 + .4, function() f.turn(420, yaw) end)
@@ -108,6 +108,6 @@ bosses.define("bosses_pumpkin", {
       for i = 0, 6 do fx.splat(S.around(f.pos(), i, 6, 190), {shape = "splat", color = {.62, .27, .05}, size = 150 + 60 * (i % 3), life = 14}) end
       zcore.camera.shake(1.6, .6)
     end)
-    f.at(2.75, function() f.prop{model = PIE, at = f.pos(), yaw = f.yaw, secs = 4.5, fall = 700, rise = .5, scale = 1.5, on_land = function(at) f.sound("Applause/Applause_Meta", .9, 1) fx.burst(at, {preset = "stars", count = 14}) end} end)
+    f.at(2.75, function() f.prop{model = PIE, at = f.pos(), yaw = f.yaw, secs = 2.8, fall = 700, rise = .5, scale = 1.5, on_land = function(at) f.sound("Applause/Applause_Meta", .9, 1) fx.burst(at, {preset = "stars", count = 14}) end} end)
   end,
 })

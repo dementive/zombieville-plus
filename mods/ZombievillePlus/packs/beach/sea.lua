@@ -17,6 +17,8 @@ sea.top = top
 function S.depth(X, Y) return max(0, top() - S.height(X, Y)) end
 function S.wet(p) return max(0, top() - max(p.Z - FEET, S.height(p.X, p.Y))) end
 function S.surface(X, Y) return max(top(), S.height(X, Y)) end
+function S.dry(X, Y) return maps.origin.Z + HIGH - S.height(X, Y) < 30 end     -- still no more than ankle deep when the tide is in
+zcore.danger.over = function(x, y) if S.on() then return S.surface(x, y) end end      -- red warnings must be seen at high tide too
 function S.uphill(X, Y) local x, y = S.height(X + 90, Y) - S.height(X - 90, Y), S.height(X, Y + 90) - S.height(X, Y - 90) local l = sqrt(x * x + y * y) if l < 1 then return 1, 0 end return x / l, y / l end -- which way the shore is
 
 ---------------------------------------------------------------- the ground: five kinds, each with an edge of its own
@@ -283,17 +285,18 @@ local function shark(dt)
     if S.depth(s.x, s.y) < 24 then under = 1 end
     h.rate = s.state == "hunt" and 2 or 1
     if s.state == "hunt" and rnd() < dt * 14 then fx.burst({X = s.x, Y = s.y, Z = top() + 6}, {shape = "puff", color = {.90, .84, .76}, count = 3, clump = 2, size = {14, 34}, speed = {50, 150}, up = 1.2, gravity = 600, life = {.3, .6}, rank = .6}) end
-  elseif s.state == "strike" then           -- .95 seconds of red ring on the water, then it comes up through it
+  elseif s.state == "strike" then           -- 1.35 seconds of red ring on the water (wading is slow), then it comes up through it
     s.t = s.t + dt
-    local k, r = min(1, s.t / .95), 165
+    local WARN = 1.35
+    local k, r = min(1, s.t / WARN), 150
     local z = top() + 4
-    if s.t < .95 then
+    if s.t < WARN then
       S.put(sea.rings[1], {X = s.px, Y = s.py, Z = z}, 40 * s.t, r / 36) S.put(sea.rings[2], {X = s.px, Y = s.py, Z = z + 1}, -60 * s.t, r / 36 * k)
       under = min(1, s.t * 3)
     end
-    if s.t > .30 and not s.leapt then s.leapt = true h.play("leap") end
+    if s.t > WARN - .65 and not s.leapt then s.leapt = true h.play("leap") end
     if s.leapt then under = 0 local a = rad(s.dir) s.x, s.y, s.yaw = s.px - cos(a) * 118, s.py - sin(a) * 118, s.dir end
-    if s.t >= .95 and not s.bit then
+    if s.t >= WARN and not s.bit then
       s.bit = true for i = 1, 2 do lay(sea.rings[i], s.px, s.py, -5000) end
       local at = {X = s.px, Y = s.py, Z = z + 60}
       cam.shake(1.2, .4) S.sound("Bite" .. rnd(5), at, 1.2, .7)
@@ -305,7 +308,7 @@ local function shark(dt)
         if n > 0 then ui.pop({X = at.X, Y = at.Y, Z = at.Z + 90}, "CHOMP!", {color = {1, .35, .3}}) end
       end
     end
-    if s.t > 1.62 then
+    if s.t > WARN + .67 then
       local a = rad(s.dir) s.x, s.y = s.x + cos(a) * 184, s.y + sin(a) * 184 -- the leap carried it on
       s.state, s.wait, s.tx, s.dive = "roam", 3.2, nil, 1
     end
@@ -318,7 +321,11 @@ local function shark(dt)
 end
 
 S.step("sea", function(dt) sea.t = sea.t + dt tide(dt) look() wade(dt) tow(dt) step_clams(dt) shark(dt) end)
-S.stops[#S.stops+1] = function() sea.state, sea.left, sea.tide, sea.big, swept = "calm", 60, 0, 0, {} end
+S.stops[#S.stops+1] = function()
+  sea.state, sea.left, sea.tide, sea.big, sea.gave, swept = "calm", 60, 0, 0, nil, {}
+  local s = sea.shark
+  if s then for i = 1, 2 do lay(sea.rings[i], 0, 0, -5000) end s.state, s.wait, s.tx, s.dive = "roam", 3.2, nil, 1 end
+end
 
 -- The game's own storm has no business on this beach: hold its lightning back while somebody is here (it goes on as usual after that).
 local sky

@@ -26,7 +26,7 @@ bosses.define("bosses_crab", {
     {name = "snip", max = 480, weight = 3, cool = 4, run = function(f)
       local function snip(t0)
         local yaw
-        f.at(t0, function() f.play("snap") yaw = f.aim(.1) f.warn({at = f.pos(), yaw = yaw, radius = 440, degrees = 80}, .73, {damage = 3, push = 850, done = function()
+        f.at(t0, function() f.play("snap") yaw = f.aim(.1) f.warn({at = f.pos(), yaw = yaw, radius = 440, degrees = 80}, .92, {damage = 3, push = 850, done = function()
           f.sound("VolleyGun/VolleyGun_SnapShut_Meta", 1.2, .7) fx.burst(f.ahead(290, -40, 60), {preset = "sparks", count = 10}) zcore.camera.shake(.5, .25)
         end}) end)
         f.during(t0, t0 + .4, function() f.turn(480, yaw) end)
@@ -78,8 +78,8 @@ bosses.define("bosses_crab", {
       f.warn({at = f.pos(), radius = 260}, .95, {damage = 2.5, push = 900})
       local function go(t0, left)
         local yaw
-        f.at(t0, function() yaw = f.aim(.2) f.warn({at = f.pos(), yaw = yaw, length = 1000, width = 290}, .62) end)
-        f.at(t0 + .62, function()
+        f.at(t0, function() yaw = f.aim(.2) f.warn({at = f.pos(), yaw = yaw, length = 1000, width = 290}, .9) end)
+        f.at(t0 + .9, function()
           f.sound("SawedOff/SawedOffSpinMeta", 1, .7)
           f.dash{from = f.t, yaw = yaw, spin = true, speed = 1150, dist = 1000, width = 290, damage = 3, push = 1100, after = .4,
             done = function(_, wall)

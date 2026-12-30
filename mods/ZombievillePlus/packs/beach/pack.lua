@@ -72,7 +72,7 @@ local grid = {} for r = 1, 14 do grid[r] = (" "):rep(17) end      -- no tiles at
 local function crate(p, yaw) return {p[1], p[2], yaw or p[3]} end
 zcore.maps.define("beach", {
   name = "Dead Beach", blurb = "Something took a bite out of the coast. It is still hungry. Watch the tide.",
-  icon = pack.art("map/icon.png"), folder = pack.art("map"), turn = 0, margin = 3, outside = " ", props = props, barriers = {wall, wall_at(BACK + .07)}, grid = grid,
+  icon = pack.art("map/icon.png"), folder = pack.art("map"), turn = 0, margin = 3, outside = " ", props = props, barriers = {wall, wall_at(BACK + .07)}, grid = grid, spot_ok = function(x, y) return not S.dry or S.dry(x, y) end,
   arrive = {{9, 2.75}, ring(-8.5, 7.12), ring(9.5, 7.12)},
   crates = {{1.15, 8.6, 0}, crate(ring(-28.4, 7.12), 90), crate(ring(47.5, 7.05), 90), crate(ring(-51, 7.08), 90), {16.75, 8.95, 180}, {10.0, 9.58, 90}, {7.62, 9.35, 0}},
   flight = {at = {9, 6.6}, tiles = 15, pitch = -70, hold = 1.6, secs = 3.2},

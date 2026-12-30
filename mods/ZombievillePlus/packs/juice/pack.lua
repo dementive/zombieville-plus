@@ -114,6 +114,7 @@ function J.holder()
   return holder
 end
 zcore.bus.on("stop", function() if holder and holder:IsValid() then holder:K2_DestroyActor() end holder = nil end)
+zcore.bus.on("level", function() holder, bodies, looked, pf, cf = nil, {}, -1, nil, nil end)     -- the old level took them with it
 
 local amount
 zcore.bus.on("frame", function()

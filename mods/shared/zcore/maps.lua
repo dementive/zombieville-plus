@@ -123,6 +123,15 @@ local function world(def, c, r, up)
   return {X = M.origin.X + x * math.cos(a) - y * math.sin(a), Y = M.origin.Y + x * math.sin(a) + y * math.cos(a), Z = M.origin.Z + (up or 0)}
 end
 function M.at(c, r, up) return world(assert(M.live, "no map is built").def, c, r, up) end
+-- Is this a place of the map that is meant to be walked on? (Around the walls lie lawns nobody gets back from.) True off our maps.
+function M.walkable(x, y)
+  local def = M.here() ~= "old" and M.live and M.live.def
+  if not def then return true end
+  local a, dx, dy = math.rad(def.turn), x - M.origin.X, y - M.origin.Y
+  local c = math.floor((dy * math.cos(a) - dx * math.sin(a)) / M.TILE + (def.w + 1) / 2 + .5)
+  local r = math.floor((def.h + 1) / 2 - (dx * math.cos(a) + dy * math.sin(a)) / M.TILE + .5)
+  return WALK[cell(def, c, r)] == true
+end
 
 local parts
 local function part(name)
@@ -562,7 +571,7 @@ function M.install()
     redirect(M.live)
     if B.host() then require("zcore.coop").tell(require("zcore.coop").code(M.chosen)) end
   end, "maps")
-  B.on("level", function() left = false end, "maps")
+  B.on("level", function() left, model_tile, pad = false, nil, nil end, "maps")
   B.on("town", function() if not B.guest and M.chosen and M.defs[M.chosen] and not M.live then M.choose(M.chosen) end end, "maps")
   B.on("level", function() heard = 0 if M.live and not M.live.ground:IsValid() then M.live, moved, normal, lit = nil, {}, nil, false end end, "maps") -- the first "level" also comes when the mod starts
   local last = require("zcore.save").get("maps", {chosen = "", played = {}}).chosen

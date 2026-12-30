@@ -393,7 +393,7 @@ end
 bus.on("tick", function(dt)
   if dt <= 0 or not bus.ready then return end
   local on = on_old()
-  if not on then if was_on then was_on = false put_away() if root and root:IsValid() then root:SetRelativeScale3D({X = 1.000001, Y = 1, Z = 1}) end end return end
+  if not on then if was_on then was_on = false put_away() nudge = 1 - nudge if root and root:IsValid() then root:SetRelativeScale3D({X = 1 + nudge * 1e-6, Y = 1, Z = 1}) end end return end
   local x, y, z = J.me()
   if not x then return end
   if not was_on then was_on = true look_t = 0 next_flock = 2 end

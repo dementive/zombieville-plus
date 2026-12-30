@@ -69,7 +69,7 @@ job("rex2", {name = "Bigger Explosion!", giver = "rex", stars = 2, reward = 2500
   text = "The last explosion was cute. I do not do cute. Five zombies in ONE bang. I left you a grenade launcher and a signed photo of me.",
   goal = {kind = "kill", n = 5, within = 1, style = "explode", once = true, track = "Kills in one explosion", text = "Blow up 5 zombies in one single explosion"}, thanks = "THAT is a Tuesday matinee."})
 job("rex3", {name = "Her Good Side", giver = "rex", stars = 2, reward = 3000, needs = "jobs_rex1",
-  text = "Zombina Monroe is back from the dead and she needs new photos. Get close and press F. She bites photographers, that is how you know she is a star.",
+  text = "Zombina Monroe is back from the dead and she needs new photos. Get close and take her picture. She bites photographers, that is how you know she is a star.",
   goal = {kind = "photo", bring = "jobs_diva", of = function(_, rec) return rec and rec.type == "jobs_diva" end, name = "Zombina Monroe", what = "Zombina Monroe", caption = "Zombina, 1926 to forever", after = 12, dist = 560, text = "Take a photo of Zombina Monroe from up close (F)"}, thanks = "Look at those cheekbones! I mean it, look, they are outside."})
 job("rex4", {name = "No Stunt Double", giver = "rex", stars = 3, reward = 6000, needs = "jobs_rex2",
   text = "Forty kills without a scratch, in one trip. My insurance says one scratch and we start over. My insurance is a very nervous man.",
@@ -97,7 +97,7 @@ job("rex5", {name = "Cool Guys Don't Look", giver = "rex", stars = 3, reward = 4
       letterbox(true)
       local was = GS:GetGlobalTimeDilation(p)
       if was > .9 then GS:SetGlobalTimeDilation(p, .3) end
-      bus.after(.45, function() letterbox(false) if was > .9 and p:IsValid() then GS:SetGlobalTimeDilation(p, was) end end)
+      bus.after(.45, function() letterbox(false) if was > .9 and p:IsValid() and math.abs(GS:GetGlobalTimeDilation(p) - .3) < .01 then GS:SetGlobalTimeDilation(p, 1) end end) -- always back to 1: whoever wants it faster sets it again
       M.sound("Applause/Applause_Meta")
       job:add(1)
     end, stop = function() bus.after(.5, function() letterbox(false) end) end}, thanks = "So cool that the film froze."})

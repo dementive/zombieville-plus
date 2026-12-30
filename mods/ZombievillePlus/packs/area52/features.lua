@@ -686,10 +686,11 @@ local function step_edges(dt, now)
   if S.edge > 0 or not host() then return end
   S.edge = .3
   for _, e in ipairs(gear.crowd()) do                         -- some climb out of the ground behind the rim: for them it is no wall
-    if not S.let_in[e.a] and not inside({X = e.x, Y = e.y}, 60) then
-      S.let_in[e.a] = true
+    local out = not inside({X = e.x, Y = e.y}, 0)              -- the same body lives again later: once it is inside, the rim is a wall for it again
+    if out ~= (S.let_in[e.a] or false) and (not out or not inside({X = e.x, Y = e.y}, 60)) then
+      S.let_in[e.a] = out or nil
       local body = e.z.CapsuleComponent
-      if body and body:IsValid() then for _, a in ipairs(S.rim) do if a:IsValid() then body:IgnoreActorWhenMoving(a, true) end end end
+      if body and body:IsValid() then for _, a in ipairs(S.rim) do if a:IsValid() then body:IgnoreActorWhenMoving(a, out) end end end
     end
   end
 end
@@ -707,6 +708,22 @@ F.kit = {toy = toy, sheet = sheet, lamp = lamp, disc = disc, there = there, spot
   growing = function() return growing end, GREEN = GREEN, CYAN = CYAN, VIOLET = VIOLET, FLOOR = FLOOR, PLAN = PLAN}     -- for crash.lua
 
 ---------------------------------------------------------------- one clock for all
+F.on_hush[#F.on_hush+1] = function()                        -- the next mission on this map starts clean: no truck still on the road, no saucer holding the last squad
+  local rig = S.rig
+  S.truck = nil
+  rig.truck.show(false) rig.beam1.show(false) rig.beam2.show(false) rig.lamp.power(0)
+  local M = S.missile
+  if M and M.mode ~= "ready" then
+    M.toy.put(M.base.X, M.base.Y, M.base.Z, M.yaw, 0) M.toy.size(1) M.toy.show(true) M.ring.show(false) M.lamp.power(0)
+    M.mode, M.t, M.aim, M.fire, M.load, M.sink = "ready", 0, nil, nil, 0, nil
+  end
+  local u = S.ufo
+  if u and u.mode ~= "gone" then
+    u.toy.show(false) u.cone.show(false) u.rings.show(false) u.zone.show(false) u.lamp.power(0)
+    u.mode, u.t, u.men, u.bag, u.next, u.full, u.open, u.beep = "gone", 0, nil, {}, nil, nil, nil, nil
+  end
+  S.next = {visitor = 45 + rnd() * 15, truck = 22 + rnd() * 12, crop = 30 + rnd() * 10}
+end
 local function hush()                                       -- everything back to normal, for the town and for the next mission
   if not S then return end
   if S.fast then for _, z in pairs(S.fast) do if z:IsValid() and abs(z.CustomTimeDilation - FAST) < .01 then z.CustomTimeDilation = 1 end end S.fast = {} end

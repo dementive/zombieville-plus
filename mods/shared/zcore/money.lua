@@ -12,13 +12,11 @@ local function gi()
   return inst and inst:IsValid() and inst or nil
 end
 -- The game only knows earning and writes "+ $-28" when money goes: turn that into "- $28". (It adds up what comes within a few seconds.)
-local screen
 local function minus()
-  if not (screen and screen:IsValid() and screen:IsInViewport()) then
-    screen = nil
-    for _, w in ipairs(FindAllOf("WBP_FullScreenCanvas_C") or {}) do if w:IsValid() and w:IsInViewport() then screen = w end end
-  end
-  local t = screen and screen.MoneyTalley
+  local pc = UEHelpers.GetPlayerController()                  -- asked fresh every time: a kept screen may be gone by now
+  if not (pc:IsValid() and pc:GetClass():GetFName():ToString() == "BP_NewPlayerController_C") then return end
+  local screen = pc.FullScreenCanvas
+  local t = screen and screen:IsValid() and screen.MoneyTalley
   if not (t and t:IsValid()) then return end
   local n = t:GetText():ToString():match("%$%-(%d+)")
   if n then t:SetText(FText("- $" .. n)) end

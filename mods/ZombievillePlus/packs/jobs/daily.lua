@@ -22,6 +22,7 @@ M.daily(function(_, roll)
   local name, text, goal, reward, more = PLATES[roll(#PLATES)](roll)
   local d = more or {}
   local spice = roll(3) > 1 and SPICE[roll(#SPICE)] or nil
+  if spice == "fast_food" and goal.type and goal.type ~= "Fast" then spice = nil end   -- only fast ones come: nobody could ever serve this
   if spice then d.mods = {spice} text = text .. " Served with: " .. M.mods[spice].name .. "." reward = reward + 500 end
   d.name, d.text, d.goal, d.stars, d.giver, d.thanks = "Daily: " .. name, text .. " Come back every day in a row and the pay goes up.", goal, 3, "gus", "See you tomorrow!"
   d.reward = function() local s = M.saved().daily return math.floor(reward * (1 + .2 * math.min(5, s.last == M.today(-1) and s.streak or 0)) + .5) end

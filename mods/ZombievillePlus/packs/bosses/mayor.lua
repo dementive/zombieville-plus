@@ -35,7 +35,7 @@ bosses.define("bosses_mayor", {
     {name = "snip", max = 500, weight = 3, cool = 4, run = function(f)
       local function snip(t0)
         local yaw
-        f.at(t0, function() f.play("snip") yaw = f.aim(.1) f.warn({at = f.pos(), yaw = yaw, radius = 470, degrees = 72}, .75, {damage = 3, push = 850, done = function()
+        f.at(t0, function() f.play("snip") yaw = f.aim(.1) f.warn({at = f.pos(), yaw = yaw, radius = 470, degrees = 72}, .92, {damage = 3, push = 850, done = function()
           f.sound("VolleyGun/VolleyGun_SnapShut_Meta", 1.3, .6) fx.burst(f.ahead(310, 20, 90), {preset = "sparks", count = 12}) zcore.camera.shake(.5, .25)
         end}) end)
         f.during(t0, t0 + .4, function() f.turn(460, yaw) end)
