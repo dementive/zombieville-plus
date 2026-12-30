@@ -12,10 +12,10 @@ function P.load(folder, name)
   function pack.art(f) return pack.path .. "/art/" .. f end
   local fn, err = loadfile(pack.path .. "/pack.lua")
   if not fn then P.failed[name] = tostring(err) B.log("pack " .. name .. " cannot be read: " .. tostring(err)) return false, err end
-  local before = B.owner
-  B.owner = name
+  local before, loading = B.owner, B.loading
+  B.owner, B.loading = name, true
   local ok, e = xpcall(fn, function(x) return debug.traceback(tostring(x), 2) end, require("zcore"), pack)
-  B.owner = before
+  B.owner, B.loading = before, loading
   if not ok then P.failed[name] = tostring(e) B.log("pack " .. name .. " failed: " .. tostring(e)) return false, e end
   P.loaded[name] = pack
   B.log("pack " .. name .. " loaded")

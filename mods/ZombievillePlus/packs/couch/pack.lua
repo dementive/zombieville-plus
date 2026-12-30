@@ -261,11 +261,10 @@ local function second()                        -- once a second
   if K.count == 4 then landing() end
   K.hud_arrange()
 end
-bus.every(1, function() second() end)
+bus.every(1, function() second() end)          -- made while the pack loads, so it goes on across levels
 bus.on("level", function()
   forget()
   if K.on then K.fresh = true end
-  bus.every(1, second)                          -- timers end with a level: start this one again
 end)
 bus.on("town", function()
   K.shop_recover()

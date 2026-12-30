@@ -25,7 +25,7 @@ bus.on("mission", function()
   shut_crates()
   bus.after(1, function() if on and bus.in_mission then for _, p in ipairs(G.players()) do disarm(p) end end end)
 end)
-bus.every(1, function() if on and bus.in_mission then shut_crates() end end).stays = true      -- in a real start a level change drops it otherwise
+bus.every(1, function() if on and bus.in_mission then shut_crates() end end)
 local function over()                          -- the game gives every gun back by itself; the crates are ours to open again
   if not on then return end
   on = false

@@ -187,7 +187,7 @@ For a quick look by hand, choose "Chopper comes after 2 min" on the board.
 - `tests/packs/play_madness.lua` (30): a night of only gnomes, the spawn table put back, Classic untouched, each of the nine creatures
   alive for 9 s.
 - An installed copy started the way the game starts it: every pack loads with no errors, and a mastery bonus reaches the gun.
-  (Timers made while packs load are dropped there unless marked `.stays`, which `zc_load` never shows.)
+  (A real start can behave differently from `zc_load`: it once dropped every timer the packs had made.)
 - `tests/packs/play_wonder.lua` (19): the crate, each wonder gun, the ray gun's splash, your own gun back when it runs out, the drop
   from a kill.
 - `tests/packs/play_buddy.lua` (15): the dog fetches cash and a drop and grows twice; the hired help shoots, keeps up and leaves.

@@ -103,8 +103,7 @@ function R.tune(w, e)
   else w[k.field] = v end
   rec.level = level
 end
--- .stays on both timers: they are made while the packs load, and in a real start a level change drops them otherwise
-local tuning = bus.every(1, function()
+bus.every(1, function()
   if not (bus.in_mission and bus.host()) then return end
   for _, p in ipairs(G.players()) do
     for slot = 0, 3 do
@@ -113,7 +112,6 @@ local tuning = bus.every(1, function()
     end
   end
 end)
-tuning.stays = true
 
 ---------------------------------------------------------------- medals
 R.MEDALS = {
@@ -178,7 +176,7 @@ bus.on("market_pet_kill", function(id)
   if R.stage(id) > had then grew(id) end
 end)
 -- the market's pet, in its new shape: the same creature code, our body on it, and a slightly sharper bite
-local evolving = bus.every(.5, function()
+bus.every(.5, function()
   local m = zcore.packs.loaded.market
   local pet = m and m.api and m.api.pet_now and m.api.pet_now()
   if not (pet and pet.h.ok()) then return end
@@ -194,7 +192,6 @@ local evolving = bus.every(.5, function()
   pet.d = setmetatable({bite = bite}, {__index = pet.plain})
   pet.evolved, pet.attack = stage, nil
 end)
-evolving.stays = true
 
 bus.on("mission", function() night, done = {kills = 0}, {} end)
 bus.on("level", function() night, done = {kills = 0}, {} end)

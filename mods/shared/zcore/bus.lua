@@ -16,7 +16,8 @@
 -- and mission, mission_end and difficulty are never sent, so packs that wait for them stay quiet. The guest still gets level, ready,
 -- town (while near the helicopter circle), player_died, tick and frame: camera, settings and the stands in town work there too.
 -- A guest with this mod also gets the host's map (zcore.maps, zcore.coop). Everything else a pack makes is seen only on the machine that made it.
--- Timers (every, after) end when a level loads. Things that should go on belong into on("tick") or are started again in on("town") / on("mission").
+-- Timers (every, after) end when a level loads, except those made while a pack loads. Others that should go on belong into on("tick") or are
+-- started again in on("town") / on("mission").
 -- bus.host() says whether we may change the world (spawn, kill, move things). bus.alone() is true when no second player is in the game.
 -- A handler that throws is reported once, and switched off after 25 errors, so one bad pack cannot break the rest.
 local B = {now = 0, frame = 0, errors = {}, in_mission = false, in_town = false}
@@ -77,7 +78,9 @@ local function timer(s, fn, again)
   assert(type(s) == "number" and type(fn) == "function", "timer(seconds, function)")
   local h = {at = B.now + s, fn = fn, again = again and math.max(s, 0) or nil, owner = B.owner or "core"}
   h.off = function() h.dead = true end
-  h.stays = not B.level_seen or nil                -- made while the packs were loading: nobody would ever start it again, so it outlives levels
+  -- Made while the packs were loading: nobody would ever start it again, so it outlives levels. In a real start the game is already
+  -- running by then and may have seen a level, so the pack loader says so itself (B.loading).
+  h.stays = (B.loading or not B.level_seen) or nil
   timers[#timers+1] = h
   return h
 end

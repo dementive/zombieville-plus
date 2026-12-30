@@ -23,6 +23,6 @@ function C.heard()
   s.PlayerArray:ForEach(function(_, p) p = p:get() if p:IsValid() and p.Score >= BASE and p.Score < BASE + 1000000 then found = math.floor(p.Score - BASE + .5) return true end end)
   return found
 end
-B.every(1, function() if said and B.host() then put() end end)
+B.every(1, function() if said and B.host() then put() end end).stays = true        -- this file loads late, on the first map picked: keep it anyway
 
 return C
